@@ -47,7 +47,7 @@ function bindTarget(el) {
 function makeTarget(isChanged) {
   var b = document.createElement("button");
   b.type = "button";
-  var label = isChanged ? "Regular Element" : "Normal Element";
+  var label = (isChanged && DRIFTED) ? "Regular Element" : "Normal Element";
   b.textContent = "Normal Element";
   b.setAttribute("aria-label", label);
   b.setAttribute("title", label);
@@ -68,7 +68,7 @@ function swapTarget(isChanged) {
   old.parentNode.replaceChild(fresh, old);
   changed = isChanged;
   Lab.set("ah-state", isChanged
-    ? "DOM: changed. The Normal Element button now has id " + fresh.id + ", class \"" + fresh.className + "\" and data-testid " + fresh.getAttribute("data-testid") + ". Its aria-label is now \"" + fresh.getAttribute("aria-label") + "\"."
+    ? "DOM: changed. The Normal Element button now has id " + fresh.id + ", class \"" + fresh.className + "\" and data-testid " + fresh.getAttribute("data-testid") + ". Its aria-label is \"" + fresh.getAttribute("aria-label") + "\"."
     : "DOM: original. The Normal Element button has id normal-element-btn.");
 }
 
