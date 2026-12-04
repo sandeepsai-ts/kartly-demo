@@ -11,6 +11,7 @@
 <li><b>Step 3</b>: click <code>#normal-element-btn</code> again, using the same locator. The old locator no longer matches, so a normal run fails and auto-heal has to find the button another way.</li>
 <li>Still the same after the change: visible text <code>Normal Element</code>, <code>aria-label</code>, <code>title</code> and its position in the row (first item, before Change DOM).</li>
 <li>Changed: <code>id</code> (<code>normal-element-btn</code> to <code>ne-btn-x7k2</code>), <code>class</code> (<code>btn primary</code> to <code>btn sec renamed</code>), <code>data-testid</code> (<code>normal-element</code> to <code>ne-renamed</code>), the <code>name</code> attribute (removed), and the tag (<code>button</code> to <code>a</code> with <code>role="link"</code>).</li>
+<li><b>Two versions:</b> <code>PAGE_VERSION</code> in this page's script is 1 (the original button) or 2 (the page after a release, where the button already has the new id, class, test id and tag). Auto-heal only fires when the page differs from the one the test was recorded on, so record on 1, switch to 2 and run the same test again.</li>
 <li><b>Reset DOM</b> (or a page reload) puts the original button back so you can run the scenario again.</li>
 </ul></details></section>
 
@@ -29,6 +30,11 @@
 <script>
 Kartly.header();
 
+/* PAGE_VERSION 1 = the page your test was recorded on.
+   PAGE_VERSION 2 = the same page after a "release": the Normal Element is already a link with a new id, class and test id.
+   Record and run the test on 1, then set this to 2, publish, and run the same test again to see auto-heal. */
+var PAGE_VERSION = 2;
+var DRIFTED = PAGE_VERSION === 2;
 var $ = Lab.$, changed = false, clicks = 0;
 
 function bindTarget(el) {
@@ -56,6 +62,7 @@ function makeTarget(isChanged) {
 }
 
 function swapTarget(isChanged) {
+  isChanged = isChanged || DRIFTED;
   var old = $("#btn-row [data-target]");
   var fresh = makeTarget(isChanged);
   old.parentNode.replaceChild(fresh, old);
@@ -66,6 +73,10 @@ function swapTarget(isChanged) {
 }
 
 bindTarget($("#normal-element-btn"));
+if (DRIFTED) {
+  swapTarget(true);
+  Lab.set("ah-state", "Release 2 is live. The Normal Element is now a link with id ne-btn-x7k2 and test id ne-renamed.");
+}
 $("#change-dom-btn").addEventListener("click", function () { swapTarget(true); });
 $("#reset-dom-btn").addEventListener("click", function () { swapTarget(false); Lab.set("ah-result", "Reset done. Nothing clicked yet.", ""); clicks = 0; });
 </script>
