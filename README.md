@@ -19,7 +19,7 @@ Search, category chips, sort, price and stock filters, product page (tabs, quant
 | lab-alerts | alert/confirm/prompt, delayed alert, dialog element, toast, consent overlay, delete confirmation |
 | lab-frames | iframe, nested iframes, postMessage, open and closed shadow DOM, slots |
 | lab-windows | new tab, noopener, popup, named window, history API, hash, title |
-| lab-autoheal | Normal Element button, a Change DOM button that renames its id, class and test id, and Reset DOM. For auto-heal demos |
+| lab-autoheal | Normal Element button, a Change DOM button that renames its id, class, test id and label, and Reset DOM. For auto-heal demos |
 | lab-dynamic | delayed and hidden elements, disappearing, random ids, stale elements, spinner overlay, flaky action, moving target |
 | lab-tables | sort, filter, pagination, select all, inline edit, sticky header, infinite scroll, colspan/rowspan |
 | lab-mouse | hover, tooltip, double and right click, long press, drag and drop, key events, shortcuts, clipboard, contenteditable |

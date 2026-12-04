@@ -4,19 +4,19 @@
 <a class="skip" href="#main">Skip to content</a><div id="site-header"></div>
 <main class="wrap" id="main"><nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Store</a> / <a href="lab.html">Test Lab</a> / Auto-heal demo</nav>
 <section class="demo"><h1 id="page-title">Auto-heal demo</h1>
-<p class="sub">One button, <b>Normal Element</b>, works as usual. The <b>Change DOM</b> button then rewrites its id, class and test id, so a locator recorded earlier no longer matches. The label and the other attributes stay the same, which is what auto-heal uses to find it again.</p>
+<p class="sub">One button, <b>Normal Element</b>, works as usual. The <b>Change DOM</b> button then rewrites it: new id, class, test id, name, aria-label, title and visible text, so a locator recorded earlier (and its backup locators) no longer match. It stays the same kind of element, in the same place in the row, which is what auto-heal has to use to find it again.</p>
 <details class="ideas" open><summary>Test ideas and selectors</summary><ul>
 <li><b>Step 1</b>: click <code>#normal-element-btn</code> (the button labelled Normal Element). The result line says <code>DOM: original</code>.</li>
 <li><b>Step 2</b>: click <code>#change-dom-btn</code> (Change DOM). The status line says <code>DOM: changed</code>.</li>
-<li><b>Step 3</b>: click <code>#normal-element-btn</code> again, using the same locator. It no longer exists, so a normal run fails and auto-heal has to find the button by its label and other attributes.</li>
-<li>Still the same after the change: tag <code>button</code>, visible text <code>Normal Element</code>, <code>name="normal-element"</code>, <code>aria-label="Normal Element"</code>, <code>title</code>, and its position in the row.</li>
-<li>Changed: <code>id</code> (<code>normal-element-btn</code> to <code>ne-btn-x7k2</code>), <code>class</code> (<code>btn primary</code> to <code>btn sec renamed</code>) and <code>data-testid</code> (<code>normal-element</code> to <code>ne-renamed</code>).</li>
+<li><b>Step 3</b>: click <code>#normal-element-btn</code> again, using the same locator. The old locator no longer matches, so a normal run fails and auto-heal has to find the button another way.</li>
+<li>Still the same after the change: tag <code>button</code>, and its position in the row (first button, before Change DOM).</li>
+<li>Changed: <code>id</code> (<code>normal-element-btn</code> to <code>ne-btn-x7k2</code>), <code>class</code> (<code>btn primary</code> to <code>btn sec renamed</code>), <code>data-testid</code> (<code>normal-element</code> to <code>ne-renamed</code>), <code>name</code>, <code>aria-label</code>, <code>title</code> and visible text (<code>Normal Element</code> to <code>Regular Element</code>).</li>
 <li><b>Reset DOM</b> (or a page reload) puts the original button back so you can run the scenario again.</li>
 </ul></details></section>
 
 <section class="demo"><h2>Buttons</h2>
 <div class="row" id="btn-row">
-  <button class="btn primary" id="normal-element-btn" data-testid="normal-element" name="normal-element" aria-label="Normal Element" title="Normal Element">Normal Element</button>
+  <button class="btn primary" id="normal-element-btn" data-testid="normal-element" name="normal-element" data-target="1" aria-label="Normal Element" title="Normal Element">Normal Element</button>
   <button class="btn sec" id="change-dom-btn" data-testid="change-dom">Change DOM</button>
   <button class="btn sec" id="reset-dom-btn" data-testid="reset-dom">Reset DOM</button>
 </div>
@@ -41,26 +41,27 @@ function bindTarget(el) {
 function makeTarget(isChanged) {
   var b = document.createElement("button");
   b.type = "button";
-  b.textContent = "Normal Element";
-  b.setAttribute("name", "normal-element");
-  b.setAttribute("aria-label", "Normal Element");
-  b.setAttribute("title", "Normal Element");
+  var label = isChanged ? "Regular Element" : "Normal Element";
+  b.textContent = label;
+  b.setAttribute("aria-label", label);
+  b.setAttribute("title", label);
+  b.setAttribute("data-target", "1");
   if (isChanged) {
-    b.id = "ne-btn-x7k2"; b.className = "btn sec renamed"; b.setAttribute("data-testid", "ne-renamed");
+    b.id = "ne-btn-x7k2"; b.className = "btn sec renamed"; b.setAttribute("data-testid", "ne-renamed"); b.setAttribute("name", "ne-renamed");
   } else {
-    b.id = "normal-element-btn"; b.className = "btn primary"; b.setAttribute("data-testid", "normal-element");
+    b.id = "normal-element-btn"; b.className = "btn primary"; b.setAttribute("data-testid", "normal-element"); b.setAttribute("name", "normal-element");
   }
   bindTarget(b);
   return b;
 }
 
 function swapTarget(isChanged) {
-  var old = $("#btn-row [name=normal-element]");
+  var old = $("#btn-row [data-target]");
   var fresh = makeTarget(isChanged);
   old.parentNode.replaceChild(fresh, old);
   changed = isChanged;
   Lab.set("ah-state", isChanged
-    ? "DOM: changed. The Normal Element button now has id " + fresh.id + ", class \"" + fresh.className + "\" and data-testid " + fresh.getAttribute("data-testid") + "."
+    ? "DOM: changed. The Normal Element button now has id " + fresh.id + ", class \"" + fresh.className + "\" and data-testid " + fresh.getAttribute("data-testid") + ". Its text is now \"" + fresh.textContent + "\"."
     : "DOM: original. The Normal Element button has id normal-element-btn.");
 }
 
