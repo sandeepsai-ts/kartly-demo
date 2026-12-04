@@ -11,8 +11,9 @@
 <li><b>Step 3</b>: click <code>#normal-element-btn</code> again, using the same locator. The old locator no longer matches, so a normal run fails and auto-heal has to find the button another way.</li>
 <li>Still the same after the change: tag <code>button</code>, visible text <code>Normal Element</code> and its position in the row (first button, before Change DOM).</li>
 <li>Changed: <code>id</code> (<code>normal-element-btn</code> to <code>ne-btn-x7k2</code>), <code>class</code> (<code>btn primary</code> to <code>btn primary renamed</code>), <code>data-testid</code> (<code>normal-element</code> to <code>ne-renamed</code>), <code>name</code> (to <code>ne-renamed</code>), <code>aria-label</code> and <code>title</code> (<code>Normal Element</code> to <code>Regular Element</code>).</li>
+<li><b>On version 2</b>, Change DOM changes the already released button a second time (id <code>ne-btn-q4m9</code>, test id <code>ne-renamed-2</code>, aria-label <code>Regular Element 2</code>), so the click always has a visible effect.</li>
 <li><b>Two versions:</b> <code>PAGE_VERSION</code> in this page's script is 1 (the original button) or 2 (the page after a release, where the same button already has a new id, class, test id, name, aria-label and title; its visible text stays Normal Element). Auto-heal only fires when the page differs from the one the test was recorded on, so record on 1, switch to 2 and run the same test again.</li>
-<li><b>Reset DOM</b> (or a page reload) puts the button back to the state of the current PAGE_VERSION so you can run the scenario again.</li>
+<li><b>Reset DOM</b> (or a page reload) puts the button back to its starting state for the current PAGE_VERSION so you can run the scenario again.</li>
 </ul></details></section>
 
 <section class="demo"><h2>Buttons</h2>
@@ -44,40 +45,50 @@ function bindTarget(el) {
   });
 }
 
-function makeTarget(isChanged) {
+/* level 0 = original button (v1 only).
+   level 1 = v1: the button after Change DOM. v2: the released page as loaded.
+   level 2 = v2 only: the button after Change DOM is clicked on the released page (a second visible change). */
+var BASE_LEVEL = DRIFTED ? 1 : 0;
+var level = BASE_LEVEL;
+
+function makeTarget(lv) {
   var b = document.createElement("button");
   b.type = "button";
-  var label = (isChanged && DRIFTED) ? "Regular Element" : "Normal Element";
   b.textContent = "Normal Element";
-  b.setAttribute("aria-label", label);
-  b.setAttribute("title", label);
   b.setAttribute("data-target", "1");
-  if (isChanged) {
+  var label = "Normal Element";
+  if (lv === 0) {
+    b.id = "normal-element-btn"; b.className = "btn primary"; b.setAttribute("data-testid", "normal-element"); b.setAttribute("name", "normal-element");
+  } else if (lv === 1) {
+    if (DRIFTED) label = "Regular Element";
     b.id = "ne-btn-x7k2"; b.className = "btn primary renamed"; b.setAttribute("data-testid", "ne-renamed"); b.setAttribute("name", "ne-renamed");
   } else {
-    b.id = "normal-element-btn"; b.className = "btn primary"; b.setAttribute("data-testid", "normal-element"); b.setAttribute("name", "normal-element");
+    label = "Regular Element 2";
+    b.id = "ne-btn-q4m9"; b.className = "btn primary renamed2"; b.setAttribute("data-testid", "ne-renamed-2"); b.setAttribute("name", "ne-renamed-2");
   }
+  b.setAttribute("aria-label", label);
+  b.setAttribute("title", label);
   bindTarget(b);
   return b;
 }
 
-function swapTarget(isChanged) {
-  isChanged = isChanged || DRIFTED;
+function swapTarget(lv) {
   var old = $("#btn-row [data-target]");
-  var fresh = makeTarget(isChanged);
+  var fresh = makeTarget(lv);
   old.parentNode.replaceChild(fresh, old);
-  changed = isChanged;
-  Lab.set("ah-state", isChanged
-    ? "DOM: changed. The Normal Element button now has id " + fresh.id + ", class \"" + fresh.className + "\" and data-testid " + fresh.getAttribute("data-testid") + ". Its aria-label is \"" + fresh.getAttribute("aria-label") + "\"."
-    : "DOM: original. The Normal Element button has id normal-element-btn.");
+  level = lv;
+  changed = lv > 0;
+  Lab.set("ah-state", lv === 0
+    ? "DOM: original. The Normal Element button has id normal-element-btn."
+    : "DOM: changed. The Normal Element button now has id " + fresh.id + ", class \"" + fresh.className + "\", data-testid " + fresh.getAttribute("data-testid") + " and aria-label \"" + fresh.getAttribute("aria-label") + "\".");
 }
 
 bindTarget($("#normal-element-btn"));
 if (DRIFTED) {
-  swapTarget(true);
+  swapTarget(1);
   Lab.set("ah-state", "Release 2 is live. The Normal Element button now has aria-label Regular Element, id ne-btn-x7k2 and test id ne-renamed.");
 }
-$("#change-dom-btn").addEventListener("click", function () { swapTarget(true); });
-$("#reset-dom-btn").addEventListener("click", function () { swapTarget(false); Lab.set("ah-result", "Reset done. Nothing clicked yet.", ""); clicks = 0; });
+$("#change-dom-btn").addEventListener("click", function () { swapTarget(DRIFTED ? 2 : 1); });
+$("#reset-dom-btn").addEventListener("click", function () { swapTarget(BASE_LEVEL); Lab.set("ah-result", "Reset done. Nothing clicked yet.", ""); clicks = 0; });
 </script>
 </body></html>
