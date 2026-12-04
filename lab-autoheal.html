@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auto-heal demo - Kartly Test Lab</title><link rel="stylesheet" href="style.css"></head><body>
+<a class="skip" href="#main">Skip to content</a><div id="site-header"></div>
+<main class="wrap" id="main"><nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Store</a> / <a href="lab.html">Test Lab</a> / Auto-heal demo</nav>
+<section class="demo"><h1 id="page-title">Auto-heal demo</h1>
+<p class="sub">One button, <b>Normal Element</b>, works as usual. The <b>Change DOM</b> button then rewrites its id, class and test id, so a locator recorded earlier no longer matches. The label and the other attributes stay the same, which is what auto-heal uses to find it again.</p>
+<details class="ideas" open><summary>Test ideas and selectors</summary><ul>
+<li><b>Step 1</b>: click <code>#normal-element-btn</code> (the button labelled Normal Element). The result line says <code>DOM: original</code>.</li>
+<li><b>Step 2</b>: click <code>#change-dom-btn</code> (Change DOM). The status line says <code>DOM: changed</code>.</li>
+<li><b>Step 3</b>: click <code>#normal-element-btn</code> again, using the same locator. It no longer exists, so a normal run fails and auto-heal has to find the button by its label and other attributes.</li>
+<li>Still the same after the change: tag <code>button</code>, visible text <code>Normal Element</code>, <code>name="normal-element"</code>, <code>aria-label="Normal Element"</code>, <code>title</code>, and its position in the row.</li>
+<li>Changed: <code>id</code> (<code>normal-element-btn</code> to <code>ne-btn-x7k2</code>), <code>class</code> (<code>btn primary</code> to <code>btn sec renamed</code>) and <code>data-testid</code> (<code>normal-element</code> to <code>ne-renamed</code>).</li>
+<li><b>Reset DOM</b> (or a page reload) puts the original button back so you can run the scenario again.</li>
+</ul></details></section>
+
+<section class="demo"><h2>Buttons</h2>
+<div class="row" id="btn-row">
+  <button class="btn primary" id="normal-element-btn" data-testid="normal-element" name="normal-element" aria-label="Normal Element" title="Normal Element">Normal Element</button>
+  <button class="btn sec" id="change-dom-btn" data-testid="change-dom">Change DOM</button>
+  <button class="btn sec" id="reset-dom-btn" data-testid="reset-dom">Reset DOM</button>
+</div>
+<div id="ah-result" class="result" data-testid="click-result" aria-live="polite">Nothing clicked yet.</div>
+<div id="ah-state" class="result" data-testid="dom-state">DOM: original. The Normal Element button has id normal-element-btn.</div>
+</section>
+</main>
+<div id="site-footer"></div>
+<script src="app.js"></script><script src="lab.js"></script>
+<script>
+Kartly.header();
+
+var $ = Lab.$, changed = false, clicks = 0;
+
+function bindTarget(el) {
+  el.addEventListener("click", function () {
+    clicks++;
+    Lab.set("ah-result", "Normal element clicked (" + clicks + "). DOM: " + (changed ? "changed" : "original"), "ok");
+  });
+}
+
+function makeTarget(isChanged) {
+  var b = document.createElement("button");
+  b.type = "button";
+  b.textContent = "Normal Element";
+  b.setAttribute("name", "normal-element");
+  b.setAttribute("aria-label", "Normal Element");
+  b.setAttribute("title", "Normal Element");
+  if (isChanged) {
+    b.id = "ne-btn-x7k2"; b.className = "btn sec renamed"; b.setAttribute("data-testid", "ne-renamed");
+  } else {
+    b.id = "normal-element-btn"; b.className = "btn primary"; b.setAttribute("data-testid", "normal-element");
+  }
+  bindTarget(b);
+  return b;
+}
+
+function swapTarget(isChanged) {
+  var old = $("#btn-row [name=normal-element]");
+  var fresh = makeTarget(isChanged);
+  old.parentNode.replaceChild(fresh, old);
+  changed = isChanged;
+  Lab.set("ah-state", isChanged
+    ? "DOM: changed. The Normal Element button now has id " + fresh.id + ", class \"" + fresh.className + "\" and data-testid " + fresh.getAttribute("data-testid") + "."
+    : "DOM: original. The Normal Element button has id normal-element-btn.");
+}
+
+bindTarget($("#normal-element-btn"));
+$("#change-dom-btn").addEventListener("click", function () { swapTarget(true); });
+$("#reset-dom-btn").addEventListener("click", function () { swapTarget(false); Lab.set("ah-result", "Reset done. Nothing clicked yet.", ""); clicks = 0; });
+</script>
+</body></html>

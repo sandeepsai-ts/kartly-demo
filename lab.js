@@ -5,6 +5,7 @@
     ["lab-alerts.html", "Alerts, dialogs and overlays", "JS alert, confirm and prompt, native dialog, toasts, cookie banner, blocking overlays.", ["alerts", "dialogs", "overlay"]],
     ["lab-frames.html", "Frames and Shadow DOM", "Iframes, nested iframes, named frames, open and closed shadow roots, slots.", ["iframe", "shadow-dom"]],
     ["lab-windows.html", "Windows, tabs and navigation", "New tab, popup window, history API, hash changes, title changes, multi-tab messages.", ["windows", "tabs", "history"]],
+    ["lab-autoheal.html", "Auto-heal demo", "A button whose id, class and test id change after a click, so an old locator breaks and auto-heal has to find it again.", ["autoheal", "locators", "dynamic"]],
     ["lab-dynamic.html", "Dynamic content and waits", "Delayed elements, disappearing elements, random IDs, stale elements, spinners, flaky actions.", ["waits", "dynamic", "flaky"]],
     ["lab-tables.html", "Tables, lists and scrolling", "Sorting, filtering, pagination, inline edit, sticky headers, infinite scroll, colspan and rowspan.", ["tables", "pagination", "scroll"]],
     ["lab-mouse.html", "Mouse, keyboard and clipboard", "Hover, double and right click, drag and drop, long press, key events, shortcuts, copy and paste.", ["mouse", "keyboard", "dnd"]],
