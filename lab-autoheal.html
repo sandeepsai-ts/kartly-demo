@@ -4,16 +4,16 @@
 <a class="skip" href="#main">Skip to content</a><div id="site-header"></div>
 <main class="wrap" id="main"><nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Store</a> / <a href="lab.html">Test Lab</a> / Auto-heal demo</nav>
 <section class="demo"><h1 id="page-title">Auto-heal demo</h1>
-<p class="sub">One button, <b>Normal Element</b>, whose id, class, test id, name, aria-label and title are all different <b>every time the page loads</b>, like an app that ships a new build on each visit. A locator recorded on an earlier load therefore never matches, and Arcus has to auto-heal it on every run. The visible text <b>Normal Element</b>, the button tag and its place in the row never change. <b>Change DOM</b> adds a banner and re-renders the page without touching the button's identity, so the same run can click the button again.</p>
+<p class="sub">One button, <b>Normal Element</b>, whose id, class, test id, name, aria-label and title are all different <b>every time the page loads</b>, like an app that ships a new build on each visit. A locator recorded on an earlier load therefore never matches, and Arcus has to auto-heal it on every run. The visible text <b>Normal Element</b>, the button tag and its place in the row never change. <b>Change DOM</b> does it again on the page: the button is re-rendered with a new code, a new wrapper and a new colour (purple), so the second click needs a heal too.</p>
 <details class="ideas" open><summary>Test ideas and selectors</summary><ul>
 <li><b>Step 1</b>: open this page. The status line shows the build code for this load, for example <code>Build k3f9</code>.</li>
 <li><b>Step 2</b>: click the button labelled Normal Element. The result line says <code>Normal element clicked (1)</code>.</li>
-<li><b>Step 3</b>: click <code>#change-dom-btn</code> (Change DOM). A banner appears and the status line says <code>DOM: changed</code>.</li>
+<li><b>Step 3</b>: click <code>#change-dom-btn</code> (Change DOM). The button turns purple, a banner appears and the status line shows the new id. It says <code>DOM: changed</code>.</li>
 <li><b>Step 4</b>: click the Normal Element button again with the same locator as step 2.</li>
 <li>Different on every load: <code>id</code> (<code>ne-btn-</code> plus the build code), <code>class</code> (<code>x-</code> plus the build code), <code>data-testid</code> and <code>name</code> (<code>ne-</code> plus the build code), and <code>aria-label</code> and <code>title</code> (<code>Control</code> plus the build code). That also breaks locators that match on the label.</li>
 <li>Also different on every load: the wrapper around the button (tag and class) and 0 to 2 hidden filler elements before it, so locators that count siblings stop matching.</li>
 <li>Always the same: tag <code>button</code>, visible text <code>Normal Element</code> and position in the row (first visible button, before Change DOM).</li>
-<li><b>Reset DOM</b> removes the banner. <b>To record a baseline</b> (for example to relearn the element with Copilot), open this page with <code>?stable=1</code>: the button then keeps the original id <code>normal-element-btn</code> and test id <code>normal-element</code>.</li>
+<li><b>Reset DOM</b> puts the orange button and this load's code back and removes the banner. <b>To record a baseline</b> (for example to relearn the element with Copilot), open this page with <code>?stable=1</code>: the button then keeps the original id <code>normal-element-btn</code> and test id <code>normal-element</code>.</li>
 </ul></details></section>
 
 <section class="demo"><h2>Buttons</h2>
@@ -33,19 +33,22 @@ Kartly.header();
 
 /* Every load gets a new build code. The Normal Element button's id, class, test id, name, aria-label and title carry it,
    so a locator recorded on any earlier load stops matching and Arcus has to auto-heal.
-   ?stable=1 turns this off and serves the original, fixed attributes (use it to record a baseline). */
+   Change DOM does it again on the page: it re-renders the button with a new code, a new colour and a new wrapper.
+   ?stable=1 turns all of this off and serves the original, fixed attributes (use it to record a baseline). */
 var STABLE = /[?&]stable=1/.test(location.search);
-var BUILD = Math.random().toString(36).slice(2, 6);
-var SLOT_TAG = Math.random() < 0.5 ? "span" : "div";   /* fixed for the whole load, so Change DOM does not move the button again */
-var PADS = Math.floor(Math.random() * 3);
+function newCode() { return Math.random().toString(36).slice(2, 6); }
+var BUILD = newCode();
 var current = null;   /* the element currently holding the Normal Element button (kept in JS, not marked in the DOM) */
-if (!STABLE) {
-  /* The button gets a one-off class that looks like the primary button, so no shared class (btn, primary) is left to locate it by. */
+var $ = Lab.$, changed = false, clicks = 0, curCode = BUILD;
+
+/* The button gets a one-off class that looks like the primary button (orange) or, after Change DOM, a purple one,
+   so no shared class (btn, primary) is left to locate it by. */
+function addStyle(code, isChanged) {
   var st = document.createElement("style");
-  st.textContent = ".x-" + BUILD + "{display:inline-block;background:var(--brand);color:#fff;font:inherit;font-weight:700;padding:11px 22px;border-radius:8px;border:0;cursor:pointer;font-size:14px}.x-" + BUILD + ":hover{background:var(--brand-dark)}";
+  var bg = isChanged ? "#6d28d9" : "var(--brand)", hov = isChanged ? "#4c1d95" : "var(--brand-dark)";
+  st.textContent = ".x-" + code + "{display:inline-block;background:" + bg + ";color:#fff;font:inherit;font-weight:700;padding:11px 22px;border-radius:8px;border:0;cursor:pointer;font-size:14px}.x-" + code + ":hover{background:" + hov + "}";
   document.head.appendChild(st);
 }
-var $ = Lab.$, changed = false, clicks = 0;
 
 function bindTarget(el) {
   el.addEventListener("click", function () {
@@ -54,7 +57,7 @@ function bindTarget(el) {
   });
 }
 
-function makeTarget() {
+function makeTarget(code, isChanged) {
   var b = document.createElement("button");
   b.type = "button";
   b.textContent = "Normal Element";
@@ -62,23 +65,25 @@ function makeTarget() {
     b.id = "normal-element-btn"; b.className = "btn primary"; b.setAttribute("data-testid", "normal-element"); b.setAttribute("name", "normal-element");
     b.setAttribute("aria-label", "Normal Element"); b.setAttribute("title", "Normal Element");
   } else {
-    b.id = "ne-btn-" + BUILD; b.className = "x-" + BUILD; b.setAttribute("data-testid", "ne-" + BUILD); b.setAttribute("name", "ne-" + BUILD);
-    b.setAttribute("aria-label", "Control " + BUILD); b.setAttribute("title", "Control " + BUILD);
+    addStyle(code, isChanged);
+    b.id = "ne-btn-" + code; b.className = "x-" + code; b.setAttribute("data-testid", "ne-" + code); b.setAttribute("name", "ne-" + code);
+    b.setAttribute("aria-label", "Control " + code); b.setAttribute("title", "Control " + code);
   }
   bindTarget(b);
   return b;
 }
 
-/* Besides the attributes, the button's surroundings change on every load too: a wrapper whose tag and class change,
+/* Besides the attributes, the button's surroundings change too: a wrapper whose tag and class change,
    and 0 to 2 hidden filler elements before the button. Locators that count siblings or follow the row layout stop matching. */
-function makeSlot(btn) {
+function makeSlot(btn, code) {
   if (STABLE) return btn;
-  var slot = document.createElement(SLOT_TAG);
-  slot.className = "slot-" + BUILD;
+  var slot = document.createElement(Math.random() < 0.5 ? "span" : "div");
+  slot.className = "slot-" + code;
   slot.style.display = "contents";
-  for (var i = 0; i < PADS; i++) {
+  var pads = Math.floor(Math.random() * 3);
+  for (var i = 0; i < pads; i++) {
     var pad = document.createElement("i");
-    pad.className = "pad-" + BUILD + "-" + i; pad.style.display = "none"; pad.setAttribute("aria-hidden", "true");
+    pad.className = "pad-" + code + "-" + i; pad.style.display = "none"; pad.setAttribute("aria-hidden", "true");
     slot.appendChild(pad);
   }
   slot.appendChild(btn);
@@ -87,19 +92,20 @@ function makeSlot(btn) {
 
 function render(isChanged) {
   var old = current || $("#normal-element-btn");
-  var fresh = makeTarget();
-  current = makeSlot(fresh);
+  curCode = isChanged ? newCode() : BUILD;
+  var fresh = makeTarget(curCode, isChanged);
+  current = makeSlot(fresh, curCode);
   old.parentNode.replaceChild(current, old);
   var banner = $("#ah-banner");
   if (isChanged && !banner) {
     banner = document.createElement("div");
     banner.id = "ah-banner"; banner.className = "result"; banner.setAttribute("data-testid", "dom-banner");
-    banner.textContent = "Banner added by Change DOM. The page was re-rendered.";
     $("#btn-row").parentNode.insertBefore(banner, $("#btn-row"));
   }
+  if (isChanged) banner.textContent = "Change DOM re-rendered the Normal Element button: new id, test id, label and wrapper, and it is now purple.";
   if (!isChanged && banner) banner.parentNode.removeChild(banner);
   changed = isChanged;
-  Lab.set("ah-state", (isChanged ? "DOM: changed. " : "DOM: original. ") + (STABLE ? "Stable build: the button keeps id normal-element-btn." : "Build " + BUILD + ": the button has id " + fresh.id + " and test id " + fresh.getAttribute("data-testid") + "."));
+  Lab.set("ah-state", (isChanged ? "DOM: changed. " : "DOM: original. ") + (STABLE ? "Stable build: the button keeps id normal-element-btn." : "Code " + curCode + ": the button has id " + fresh.id + ", test id " + fresh.getAttribute("data-testid") + " and aria-label \"" + fresh.getAttribute("aria-label") + "\"."));
 }
 
 render(false);
