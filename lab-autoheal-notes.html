@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auto-heal demo notes - Kartly Test Lab</title><link rel="stylesheet" href="style.css"></head><body>
+<a class="skip" href="#main">Skip to content</a><div id="site-header"></div>
+<main class="wrap" id="main"><nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Store</a> / <a href="lab.html">Test Lab</a> / <a href="lab-autoheal.html">Auto-heal demo</a> / Notes</nav>
+<section class="demo"><h1 id="page-title">Auto-heal demo: notes</h1>
+<p class="sub">Notes for testers. The demo page is <a href="lab-autoheal.html">lab-autoheal.html</a>.</p>
+<ul class="ideas">
+<li>The Normal Element button gets a new <code>id</code>, <code>class</code>, <code>data-testid</code>, <code>name</code>, <code>aria-label</code> and <code>title</code> on every page load, so a locator recorded on an earlier load never matches.</li>
+<li>The button also sits in a wrapper whose tag and class change, with 0 to 2 hidden filler elements before it.</li>
+<li>The visible text <code>Normal Element</code>, the button tag and its place in the row never change.</li>
+<li><b>Change DOM</b> re-renders the button with a new set of attributes and wrapper, turns it purple and adds a banner. The state line says <code>DOM: changed</code>.</li>
+<li><b>Reset DOM</b> after a Change DOM puts the orange button and the attributes from page load back, and removes the banner. If nothing was changed it leaves the button alone.</li>
+<li>Open the demo page with <code>?stable=1</code> to get fixed attributes (<code>id="normal-element-btn"</code>, <code>data-testid="normal-element"</code>).</li>
+</ul></section>
+</main>
+<div id="site-footer"></div>
+<script src="app.js"></script><script src="lab.js"></script>
+<script>Kartly.header();</script>
+</body></html>
