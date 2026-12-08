@@ -4,16 +4,15 @@
 <a class="skip" href="#main">Skip to content</a><div id="site-header"></div>
 <main class="wrap" id="main"><nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Store</a> / <a href="lab.html">Test Lab</a> / Auto-heal demo</nav>
 <section class="demo"><h1 id="page-title">Auto-heal demo</h1>
-<p class="sub">One button, <b>Normal Element</b>, works as usual. The <b>Change DOM</b> button then rewrites it: new id, class, test id and name, and its aria-label and title become Regular Element, so a locator recorded earlier (and its role-and-name backup) no longer match. The visible text Normal Element, the button tag and its place in the row stay the same, which is what auto-heal has to use to find it again.</p>
+<p class="sub">One button, <b>Normal Element</b>, whose id, class, test id, name, aria-label and title are different <b>every time the page loads</b>, like an app that ships a new build on each visit. A locator recorded on an earlier load therefore never matches, and Arcus has to auto-heal it on every run. The visible text <b>Normal Element</b>, the button tag and its place in the row never change. <b>Change DOM</b> adds a banner and re-renders the page without touching the button's identity, so the same run can click the button again.</p>
 <details class="ideas" open><summary>Test ideas and selectors</summary><ul>
-<li><b>Step 1</b>: click <code>#normal-element-btn</code> (the button labelled Normal Element). The result line says <code>DOM: original</code>.</li>
-<li><b>Step 2</b>: click <code>#change-dom-btn</code> (Change DOM). The status line says <code>DOM: changed</code>.</li>
-<li><b>Step 3</b>: click <code>#normal-element-btn</code> again, using the same locator. The old locator no longer matches, so a normal run fails and auto-heal has to find the button another way.</li>
-<li>Still the same after the change: tag <code>button</code>, visible text <code>Normal Element</code> and its position in the row (first button, before Change DOM).</li>
-<li>Changed: <code>id</code> (<code>normal-element-btn</code> to <code>ne-btn-x7k2</code>), <code>class</code> (<code>btn primary</code> to <code>btn primary renamed</code>), <code>data-testid</code> (<code>normal-element</code> to <code>ne-renamed</code>), <code>name</code> (to <code>ne-renamed</code>), <code>aria-label</code> and <code>title</code> (<code>Normal Element</code> to <code>Regular Element</code>).</li>
-<li><b>On version 2</b>, Change DOM changes the already released button a second time (id <code>ne-btn-q4m9</code>, test id <code>ne-renamed-2</code>, aria-label <code>Regular Element 2</code>), so the click always has a visible effect.</li>
-<li><b>Two versions:</b> <code>PAGE_VERSION</code> in this page's script is 1 (the original button) or 2 (the page after a release, where the same button already has a new id, class, test id, name, aria-label and title; its visible text stays Normal Element). Auto-heal only fires when the page differs from the one the test was recorded on, so record on 1, switch to 2 and run the same test again.</li>
-<li><b>Reset DOM</b> (or a page reload) puts the button back to its starting state for the current PAGE_VERSION so you can run the scenario again.</li>
+<li><b>Step 1</b>: open this page. The status line shows the build code for this load, for example <code>Build k3f9</code>.</li>
+<li><b>Step 2</b>: click the button labelled Normal Element. The result line says <code>Normal element clicked (1)</code>.</li>
+<li><b>Step 3</b>: click <code>#change-dom-btn</code> (Change DOM). A banner appears and the status line says <code>DOM: changed</code>.</li>
+<li><b>Step 4</b>: click the Normal Element button again with the same locator as step 2.</li>
+<li>Different on every load: <code>id</code> (<code>ne-btn-</code> plus the build code), <code>class</code>, <code>data-testid</code> and <code>name</code> (<code>ne-</code> plus the build code). The aria-label and title are always <code>Regular Element</code>.</li>
+<li>Always the same: tag <code>button</code>, visible text <code>Normal Element</code> and position in the row (first button, before Change DOM).</li>
+<li><b>Reset DOM</b> removes the banner. <b>To record a baseline</b> (for example to relearn the element with Copilot), open this page with <code>?stable=1</code>: the button then keeps the original id <code>normal-element-btn</code> and test id <code>normal-element</code>.</li>
 </ul></details></section>
 
 <section class="demo"><h2>Buttons</h2>
@@ -31,64 +30,54 @@
 <script>
 Kartly.header();
 
-/* PAGE_VERSION 1 = the page your test was recorded on.
-   PAGE_VERSION 2 = the same page after a "release": the Normal Element button already has a new id, class, test id, name, aria-label and title (Regular Element). Its visible text is unchanged.
-   Record and run the test on 1, then set this to 2, publish, and run the same test again to see auto-heal. */
-var PAGE_VERSION = 2;
-var DRIFTED = PAGE_VERSION === 2;
+/* Every load gets a new build code. The Normal Element button's id, class, test id and name carry it,
+   so a locator recorded on any earlier load stops matching and Arcus has to auto-heal.
+   ?stable=1 turns this off and serves the original, fixed attributes (use it to record a baseline). */
+var STABLE = /[?&]stable=1/.test(location.search);
+var BUILD = Math.random().toString(36).slice(2, 6);
 var $ = Lab.$, changed = false, clicks = 0;
 
 function bindTarget(el) {
-  el.addEventListener("click", function (e) {
+  el.addEventListener("click", function () {
     clicks++;
     Lab.set("ah-result", "Normal element clicked (" + clicks + "). DOM: " + (changed ? "changed" : "original"), "ok");
   });
 }
 
-/* level 0 = original button (v1 only).
-   level 1 = v1: the button after Change DOM. v2: the released page as loaded.
-   level 2 = v2 only: the button after Change DOM is clicked on the released page (a second visible change). */
-var BASE_LEVEL = DRIFTED ? 1 : 0;
-var level = BASE_LEVEL;
-
-function makeTarget(lv) {
+function makeTarget() {
   var b = document.createElement("button");
   b.type = "button";
   b.textContent = "Normal Element";
   b.setAttribute("data-target", "1");
-  var label = "Normal Element";
-  if (lv === 0) {
+  if (STABLE) {
     b.id = "normal-element-btn"; b.className = "btn primary"; b.setAttribute("data-testid", "normal-element"); b.setAttribute("name", "normal-element");
-  } else if (lv === 1) {
-    if (DRIFTED) label = "Regular Element";
-    b.id = "ne-btn-x7k2"; b.className = "btn primary renamed"; b.setAttribute("data-testid", "ne-renamed"); b.setAttribute("name", "ne-renamed");
+    b.setAttribute("aria-label", "Normal Element"); b.setAttribute("title", "Normal Element");
   } else {
-    label = "Regular Element 2";
-    b.id = "ne-btn-q4m9"; b.className = "btn primary renamed2"; b.setAttribute("data-testid", "ne-renamed-2"); b.setAttribute("name", "ne-renamed-2");
+    b.id = "ne-btn-" + BUILD; b.className = "btn primary r-" + BUILD; b.setAttribute("data-testid", "ne-" + BUILD); b.setAttribute("name", "ne-" + BUILD);
+    b.setAttribute("aria-label", "Regular Element"); b.setAttribute("title", "Regular Element");
   }
-  b.setAttribute("aria-label", label);
-  b.setAttribute("title", label);
   bindTarget(b);
   return b;
 }
 
-function swapTarget(lv) {
+function render(isChanged) {
   var old = $("#btn-row [data-target]");
-  var fresh = makeTarget(lv);
+  var fresh = makeTarget();
   old.parentNode.replaceChild(fresh, old);
-  level = lv;
-  changed = lv > 0;
-  Lab.set("ah-state", lv === 0
-    ? "DOM: original. The Normal Element button has id normal-element-btn."
-    : "DOM: changed. The Normal Element button now has id " + fresh.id + ", class \"" + fresh.className + "\", data-testid " + fresh.getAttribute("data-testid") + " and aria-label \"" + fresh.getAttribute("aria-label") + "\".");
+  var banner = $("#ah-banner");
+  if (isChanged && !banner) {
+    banner = document.createElement("div");
+    banner.id = "ah-banner"; banner.className = "result"; banner.setAttribute("data-testid", "dom-banner");
+    banner.textContent = "Banner added by Change DOM. The page was re-rendered.";
+    $("#btn-row").parentNode.insertBefore(banner, $("#btn-row"));
+  }
+  if (!isChanged && banner) banner.parentNode.removeChild(banner);
+  changed = isChanged;
+  Lab.set("ah-state", (isChanged ? "DOM: changed. " : "DOM: original. ") + (STABLE ? "Stable build: the button keeps id normal-element-btn." : "Build " + BUILD + ": the button has id " + fresh.id + " and test id " + fresh.getAttribute("data-testid") + "."));
 }
 
-bindTarget($("#normal-element-btn"));
-if (DRIFTED) {
-  swapTarget(1);
-  Lab.set("ah-state", "Release 2 is live. The Normal Element button now has aria-label Regular Element, id ne-btn-x7k2 and test id ne-renamed.");
-}
-$("#change-dom-btn").addEventListener("click", function () { swapTarget(DRIFTED ? 2 : 1); });
-$("#reset-dom-btn").addEventListener("click", function () { swapTarget(BASE_LEVEL); Lab.set("ah-result", "Reset done. Nothing clicked yet.", ""); clicks = 0; });
+render(false);
+$("#change-dom-btn").addEventListener("click", function () { render(true); });
+$("#reset-dom-btn").addEventListener("click", function () { render(false); Lab.set("ah-result", "Reset done. Nothing clicked yet.", ""); clicks = 0; });
 </script>
 </body></html>
