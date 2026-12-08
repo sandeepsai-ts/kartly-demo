@@ -10,7 +10,7 @@
 <li><b>Step 2</b>: click the button labelled Normal Element. The result line says <code>Normal element clicked (1)</code>.</li>
 <li><b>Step 3</b>: click <code>#change-dom-btn</code> (Change DOM). A banner appears and the status line says <code>DOM: changed</code>.</li>
 <li><b>Step 4</b>: click the Normal Element button again with the same locator as step 2.</li>
-<li>Different on every load: <code>id</code> (<code>ne-btn-</code> plus the build code), <code>class</code>, <code>data-testid</code> and <code>name</code> (<code>ne-</code> plus the build code), and <code>aria-label</code> and <code>title</code> (<code>Control</code> plus the build code). That also breaks locators that match on the label.</li>
+<li>Different on every load: <code>id</code> (<code>ne-btn-</code> plus the build code), <code>class</code> (<code>x-</code> plus the build code), <code>data-testid</code> and <code>name</code> (<code>ne-</code> plus the build code), and <code>aria-label</code> and <code>title</code> (<code>Control</code> plus the build code). That also breaks locators that match on the label.</li>
 <li>Also different on every load: the wrapper around the button (tag and class) and 0 to 2 hidden filler elements before it, so locators that count siblings stop matching.</li>
 <li>Always the same: tag <code>button</code>, visible text <code>Normal Element</code> and position in the row (first visible button, before Change DOM).</li>
 <li><b>Reset DOM</b> removes the banner. <b>To record a baseline</b> (for example to relearn the element with Copilot), open this page with <code>?stable=1</code>: the button then keeps the original id <code>normal-element-btn</code> and test id <code>normal-element</code>.</li>
@@ -18,7 +18,7 @@
 
 <section class="demo"><h2>Buttons</h2>
 <div class="row" id="btn-row">
-  <button class="btn primary" id="normal-element-btn" data-testid="normal-element" name="normal-element" data-target="1" aria-label="Normal Element" title="Normal Element">Normal Element</button>
+  <button class="btn primary" id="normal-element-btn" data-testid="normal-element" name="normal-element" aria-label="Normal Element" title="Normal Element">Normal Element</button>
   <button class="btn sec" id="change-dom-btn" data-testid="change-dom">Change DOM</button>
   <button class="btn sec" id="reset-dom-btn" data-testid="reset-dom">Reset DOM</button>
 </div>
@@ -38,6 +38,13 @@ var STABLE = /[?&]stable=1/.test(location.search);
 var BUILD = Math.random().toString(36).slice(2, 6);
 var SLOT_TAG = Math.random() < 0.5 ? "span" : "div";   /* fixed for the whole load, so Change DOM does not move the button again */
 var PADS = Math.floor(Math.random() * 3);
+var current = null;   /* the element currently holding the Normal Element button (kept in JS, not marked in the DOM) */
+if (!STABLE) {
+  /* The button gets a one-off class that looks like the primary button, so no shared class (btn, primary) is left to locate it by. */
+  var st = document.createElement("style");
+  st.textContent = ".x-" + BUILD + "{display:inline-block;background:var(--brand);color:#fff;font:inherit;font-weight:700;padding:11px 22px;border-radius:8px;border:0;cursor:pointer;font-size:14px}.x-" + BUILD + ":hover{background:var(--brand-dark)}";
+  document.head.appendChild(st);
+}
 var $ = Lab.$, changed = false, clicks = 0;
 
 function bindTarget(el) {
@@ -51,12 +58,11 @@ function makeTarget() {
   var b = document.createElement("button");
   b.type = "button";
   b.textContent = "Normal Element";
-  b.setAttribute("data-target", "1");
   if (STABLE) {
     b.id = "normal-element-btn"; b.className = "btn primary"; b.setAttribute("data-testid", "normal-element"); b.setAttribute("name", "normal-element");
     b.setAttribute("aria-label", "Normal Element"); b.setAttribute("title", "Normal Element");
   } else {
-    b.id = "ne-btn-" + BUILD; b.className = "btn primary r-" + BUILD; b.setAttribute("data-testid", "ne-" + BUILD); b.setAttribute("name", "ne-" + BUILD);
+    b.id = "ne-btn-" + BUILD; b.className = "x-" + BUILD; b.setAttribute("data-testid", "ne-" + BUILD); b.setAttribute("name", "ne-" + BUILD);
     b.setAttribute("aria-label", "Control " + BUILD); b.setAttribute("title", "Control " + BUILD);
   }
   bindTarget(b);
@@ -70,7 +76,6 @@ function makeSlot(btn) {
   var slot = document.createElement(SLOT_TAG);
   slot.className = "slot-" + BUILD;
   slot.style.display = "contents";
-  slot.setAttribute("data-slot", "1");
   for (var i = 0; i < PADS; i++) {
     var pad = document.createElement("i");
     pad.className = "pad-" + BUILD + "-" + i; pad.style.display = "none"; pad.setAttribute("aria-hidden", "true");
@@ -81,9 +86,10 @@ function makeSlot(btn) {
 }
 
 function render(isChanged) {
-  var old = $("#btn-row [data-slot]") || $("#btn-row [data-target]");
+  var old = current || $("#normal-element-btn");
   var fresh = makeTarget();
-  old.parentNode.replaceChild(makeSlot(fresh), old);
+  current = makeSlot(fresh);
+  old.parentNode.replaceChild(current, old);
   var banner = $("#ah-banner");
   if (isChanged && !banner) {
     banner = document.createElement("div");
