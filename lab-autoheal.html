@@ -13,7 +13,7 @@
 <li>Different on every load: <code>id</code> (<code>ne-btn-</code> plus the build code), <code>class</code> (<code>x-</code> plus the build code), <code>data-testid</code> and <code>name</code> (<code>ne-</code> plus the build code), and <code>aria-label</code> and <code>title</code> (<code>Control</code> plus the build code). That also breaks locators that match on the label.</li>
 <li>Also different on every load: the wrapper around the button (tag and class) and 0 to 2 hidden filler elements before it, so locators that count siblings stop matching.</li>
 <li>Always the same: tag <code>button</code>, visible text <code>Normal Element</code> and position in the row (first visible button, before Change DOM).</li>
-<li><b>Reset DOM</b> puts the orange button and this load's code back and removes the banner. <b>To record a baseline</b> (for example to relearn the element with Copilot), open this page with <code>?stable=1</code>: the button then keeps the original id <code>normal-element-btn</code> and test id <code>normal-element</code>.</li>
+<li><b>Reset DOM</b> after a Change DOM puts the orange button and this load's code back and removes the banner. If nothing was changed, it leaves the button alone. <b>To record a baseline</b> (for example to relearn the element with Copilot), open this page with <code>?stable=1</code>: the button then keeps the original id <code>normal-element-btn</code> and test id <code>normal-element</code>.</li>
 </ul></details></section>
 
 <section class="demo"><h2>Buttons</h2>
@@ -110,6 +110,12 @@ function render(isChanged) {
 
 render(false);
 $("#change-dom-btn").addEventListener("click", function () { render(true); });
-$("#reset-dom-btn").addEventListener("click", function () { render(false); Lab.set("ah-result", "Reset done. Nothing clicked yet.", ""); clicks = 0; });
+$("#reset-dom-btn").addEventListener("click", function () {
+  /* If nothing was changed, Reset leaves the button alone: a step that rewrites the button right before the next click
+     would hide the real cause from Arcus, which then blames the earlier step instead of healing. */
+  if (changed) render(false);
+  else Lab.set("ah-state", "DOM: original. Code " + curCode + ": the button has id " + (STABLE ? "normal-element-btn" : "ne-btn-" + curCode) + ".");
+  Lab.set("ah-result", "Reset done. Nothing clicked yet.", ""); clicks = 0;
+});
 </script>
 </body></html>
