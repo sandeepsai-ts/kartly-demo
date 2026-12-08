@@ -4,13 +4,13 @@
 <a class="skip" href="#main">Skip to content</a><div id="site-header"></div>
 <main class="wrap" id="main"><nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Store</a> / <a href="lab.html">Test Lab</a> / Auto-heal demo</nav>
 <section class="demo"><h1 id="page-title">Auto-heal demo</h1>
-<p class="sub">One button, <b>Normal Element</b>, whose id, class, test id, name, aria-label and title are different <b>every time the page loads</b>, like an app that ships a new build on each visit. A locator recorded on an earlier load therefore never matches, and Arcus has to auto-heal it on every run. The visible text <b>Normal Element</b>, the button tag and its place in the row never change. <b>Change DOM</b> adds a banner and re-renders the page without touching the button's identity, so the same run can click the button again.</p>
+<p class="sub">One button, <b>Normal Element</b>, whose id, class, test id, name, aria-label and title are all different <b>every time the page loads</b>, like an app that ships a new build on each visit. A locator recorded on an earlier load therefore never matches, and Arcus has to auto-heal it on every run. The visible text <b>Normal Element</b>, the button tag and its place in the row never change. <b>Change DOM</b> adds a banner and re-renders the page without touching the button's identity, so the same run can click the button again.</p>
 <details class="ideas" open><summary>Test ideas and selectors</summary><ul>
 <li><b>Step 1</b>: open this page. The status line shows the build code for this load, for example <code>Build k3f9</code>.</li>
 <li><b>Step 2</b>: click the button labelled Normal Element. The result line says <code>Normal element clicked (1)</code>.</li>
 <li><b>Step 3</b>: click <code>#change-dom-btn</code> (Change DOM). A banner appears and the status line says <code>DOM: changed</code>.</li>
 <li><b>Step 4</b>: click the Normal Element button again with the same locator as step 2.</li>
-<li>Different on every load: <code>id</code> (<code>ne-btn-</code> plus the build code), <code>class</code>, <code>data-testid</code> and <code>name</code> (<code>ne-</code> plus the build code). The aria-label and title are always <code>Regular Element</code>.</li>
+<li>Different on every load: <code>id</code> (<code>ne-btn-</code> plus the build code), <code>class</code>, <code>data-testid</code> and <code>name</code> (<code>ne-</code> plus the build code), and <code>aria-label</code> and <code>title</code> (<code>Control</code> plus the build code). That also breaks locators that match on the label.</li>
 <li>Always the same: tag <code>button</code>, visible text <code>Normal Element</code> and position in the row (first button, before Change DOM).</li>
 <li><b>Reset DOM</b> removes the banner. <b>To record a baseline</b> (for example to relearn the element with Copilot), open this page with <code>?stable=1</code>: the button then keeps the original id <code>normal-element-btn</code> and test id <code>normal-element</code>.</li>
 </ul></details></section>
@@ -30,7 +30,7 @@
 <script>
 Kartly.header();
 
-/* Every load gets a new build code. The Normal Element button's id, class, test id and name carry it,
+/* Every load gets a new build code. The Normal Element button's id, class, test id, name, aria-label and title carry it,
    so a locator recorded on any earlier load stops matching and Arcus has to auto-heal.
    ?stable=1 turns this off and serves the original, fixed attributes (use it to record a baseline). */
 var STABLE = /[?&]stable=1/.test(location.search);
@@ -54,7 +54,7 @@ function makeTarget() {
     b.setAttribute("aria-label", "Normal Element"); b.setAttribute("title", "Normal Element");
   } else {
     b.id = "ne-btn-" + BUILD; b.className = "btn primary r-" + BUILD; b.setAttribute("data-testid", "ne-" + BUILD); b.setAttribute("name", "ne-" + BUILD);
-    b.setAttribute("aria-label", "Regular Element"); b.setAttribute("title", "Regular Element");
+    b.setAttribute("aria-label", "Control " + BUILD); b.setAttribute("title", "Control " + BUILD);
   }
   bindTarget(b);
   return b;
