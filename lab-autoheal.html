@@ -109,11 +109,26 @@ function render(isChanged) {
 }
 
 render(false);
-$("#change-dom-btn").addEventListener("click", function () { render(true); });
+
+/* Change DOM keeps the same button element, with the id, test id and label this load gave it, so the locator that
+   Arcus healed on the first click still works for the second one. It recolours the button (purple) and adds a banner. */
+function setChanged(isChanged) {
+  var btn = current.tagName === "BUTTON" ? current : current.querySelector("button");
+  if (isChanged) btn.style.background = "#6d28d9"; else btn.style.background = "";
+  var banner = $("#ah-banner");
+  if (isChanged && !banner) {
+    banner = document.createElement("div");
+    banner.id = "ah-banner"; banner.className = "result"; banner.setAttribute("data-testid", "dom-banner");
+    $("#btn-row").parentNode.insertBefore(banner, $("#btn-row"));
+  }
+  if (isChanged) banner.textContent = "Change DOM recoloured the Normal Element button (it is now purple) and added this banner.";
+  if (!isChanged && banner) banner.parentNode.removeChild(banner);
+  changed = isChanged;
+  Lab.set("ah-state", (isChanged ? "DOM: changed. " : "DOM: original. ") + (STABLE ? "Stable build: the button keeps id normal-element-btn." : "Code " + curCode + ": the button has id " + btn.id + "."));
+}
+$("#change-dom-btn").addEventListener("click", function () { setChanged(true); });
 $("#reset-dom-btn").addEventListener("click", function () {
-  /* If nothing was changed, Reset leaves the button alone: a step that rewrites the button right before the next click
-     would hide the real cause from Arcus, which then blames the earlier step instead of healing. */
-  if (changed) render(false);
+  if (changed) setChanged(false);
   else Lab.set("ah-state", "DOM: original. Code " + curCode + ": the button has id " + (STABLE ? "normal-element-btn" : "ne-btn-" + curCode) + ".");
   Lab.set("ah-result", "Reset done. Nothing clicked yet.", ""); clicks = 0;
 });
