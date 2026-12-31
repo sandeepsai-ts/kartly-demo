@@ -12,6 +12,7 @@
     ["lab-files.html", "Files: upload and download", "Single and multiple upload, drag-drop zone, image preview, generated downloads.", ["upload", "download"]],
     ["lab-storage.html", "Cookies and storage", "Cookies with expiry, local and session storage, IndexedDB, session expiry timer.", ["cookies", "storage", "session"]],
     ["lab-network.html", "Network and console", "200, 404 and slow responses, timeouts, retries, offline mode, console errors, uncaught exceptions.", ["network", "console", "errors"]],
+    ["lab-api.html", "API testing", "Swagger Petstore-style REST API: pets, orders and users, API key, status codes and negative cases.", ["api", "rest", "swagger"]],
     ["lab-visual.html", "Visual and media", "Broken and lazy images, canvas, SVG, animations, carousel, overlapping elements, text edge cases.", ["visual", "canvas", "svg"]],
     ["lab-a11y.html", "Accessibility and display", "Landmarks, ARIA live, tabs and accordion patterns, focus trap, dark mode, RTL, text size.", ["a11y", "i18n", "themes"]],
     ["lab-auth.html", "Authentication scenarios", "Locked and slow users, random failures, MFA code, session timeout, captcha-style challenge.", ["auth", "mfa", "session"]],

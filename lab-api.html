@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>API testing - Kartly Test Lab</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0/swagger-ui.css" integrity="sha384-z/AtSaOHGn5MJ5auAHXUypohywlIWLBZo1jeGmhdpVIbCnFhxAH92cwdV41oyINc" crossorigin="anonymous">
+<link rel="stylesheet" href="style.css">
+<style>#swagger-ui{background:#fff;color:#3b4151;border-radius:12px;min-height:120px}#swagger-ui .wrapper{padding:0 16px}#swagger-ui pre code,#swagger-ui pre code span{background:transparent;padding:0;border-radius:0}#swagger-ui pre code{color:#fff}</style></head><body>
+<a class="skip" href="#main">Skip to content</a><div id="site-header"></div>
+<main class="wrap" id="main"><nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Store</a> / <a href="lab.html">Test Lab</a> / API testing</nav>
+<section class="demo"><h1 id="page-title">API testing</h1><p class="sub">A Swagger Petstore-style REST API with pets, store orders and users. Open an operation, press <b>Try it out</b>, then <b>Execute</b>.</p><details class="ideas"><summary>Test ideas and selectors</summary><ul>
+<li>This is a mock: the site is static, so a service worker in your browser answers the requests. UI tests can use it; curl, Postman and server-side API steps cannot.</li>
+<li>Data is kept in this browser until you press <b>Reset data</b>.</li>
+<li><code>GET /store/inventory</code> and <code>DELETE /pet/{petId}</code> need the <code>api_key</code> header. Press <b>Authorize</b> and enter <code>demo-api-key</code>. Without it they return 401.</li>
+<li>Seed data: pets 1 to 6, orders 1 and 2, user <code>demo_shopper</code> / <code>Demo-Only-2026</code>.</li>
+<li>Negative cases: unknown id (404), non-numeric id (400), missing required field (422), duplicate id or username (409), malformed JSON (400).</li>
+<li>Selectors: <code>[data-testid="api-status"]</code>, <code>[data-testid="api-reset"]</code>, <code>#operations-pet-getPetById</code> (pattern <code>#operations-{tag}-{operationId}</code>).</li></ul></details></section>
+<section class="demo"><div id="api-status" class="banner info" role="status" data-testid="api-status">Starting the mock API...</div>
+<div class="row"><span>Base URL: <code id="api-base" data-testid="api-base"></code></span><button class="btn sec" id="api-reset" data-testid="api-reset" disabled>Reset data</button><a class="btn sec" href="openapi.json" target="_blank" rel="noopener" data-testid="api-spec">openapi.json</a></div></section>
+<div id="swagger-ui" data-testid="swagger-ui"></div>
+</main>
+<div id="site-footer"></div>
+<script src="app.js"></script><script src="lab.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0/swagger-ui-bundle.js" integrity="sha384-fUpRgC19yPykTqzdrUbdAg8NTiu16NEKf9U12J+IJWCg8/1mEI8f2+PEIz60Wyd+" crossorigin="anonymous"></script>
+<script>
+Kartly.header();
+
+var $ = Lab.$, base = new URL("api/v3", location.href).href;
+$("#api-base").textContent = base;
+function status(msg, cls) { $("#api-status").textContent = msg; $("#api-status").className = "banner " + cls; }
+
+function startMock() {
+  if (!("serviceWorker" in navigator)) return Promise.reject(new Error("this browser has no service worker support (private mode and plain http block it)"));
+  return navigator.serviceWorker.register("api-sw.js").then(function () { return navigator.serviceWorker.ready; }).then(function (reg) {
+    if (navigator.serviceWorker.controller) return;
+    return new Promise(function (resolve, reject) {
+      var timer = setTimeout(function () { reject(new Error("the service worker did not take control; reload the page")); }, 8000);
+      navigator.serviceWorker.addEventListener("controllerchange", function () { clearTimeout(timer); resolve(); }, { once: true });
+      reg.active.postMessage("claim"); // needed after a hard reload
+      if (navigator.serviceWorker.controller) { clearTimeout(timer); resolve(); }
+    });
+  });
+}
+
+function showDocs(canSend) {
+  if (!window.SwaggerUIBundle) { status("Swagger UI could not be loaded from cdn.jsdelivr.net.", "warn"); return; }
+  var opts = { url: "openapi.json", dom_id: "#swagger-ui", deepLinking: true, validatorUrl: null, displayRequestDuration: true };
+  if (!canSend) opts.supportedSubmitMethods = [];
+  window.ui = SwaggerUIBundle(opts);
+}
+
+startMock().then(function () {
+  status("Mock API is ready", "good");
+  $("#api-reset").disabled = false;
+  showDocs(true);
+}, function (e) {
+  status("Mock API is unavailable: " + e.message, "warn");
+  showDocs(false);
+});
+
+$("#api-reset").addEventListener("click", function () {
+  fetch(base + "/_reset", { method: "POST" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); Lab.toast("Data reset"); }).catch(function (e) { Lab.toast("Reset failed: " + e.message); });
+});
+</script>
+</body></html>
