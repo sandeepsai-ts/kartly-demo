@@ -7,14 +7,15 @@
 <a class="skip" href="#main">Skip to content</a><div id="site-header"></div>
 <main class="wrap" id="main"><nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Store</a> / <a href="lab.html">Test Lab</a> / API testing</nav>
 <section class="demo"><h1 id="page-title">API testing</h1><p class="sub">A Swagger Petstore-style REST API with pets, store orders and users. Open an operation, press <b>Try it out</b>, then <b>Execute</b>.</p><details class="ideas"><summary>Test ideas and selectors</summary><ul>
-<li>This is a mock: the site is static, so a service worker in your browser answers the requests. UI tests can use it; curl, Postman and server-side API steps cannot.</li>
-<li>Data is kept in this browser until you press <b>Reset data</b>.</li>
+<li>Two servers in the <b>Servers</b> list. <b>Mock in this browser</b>: a service worker answers, data is private to this browser, curl and Postman cannot reach it.</li>
+<li><b>Hosted backend</b>: <code data-testid="api-hosted">https://kartly-petstore.kankanala-sandeepsai.workers.dev/api/v3</code>. Postman, curl and API test steps can call it. Its data is shared by everyone.</li>
+<li><b>Reset data</b> resets the browser mock only. For the hosted backend, send <code>POST /_reset</code> to its URL.</li>
 <li><code>GET /store/inventory</code> and <code>DELETE /pet/{petId}</code> need the <code>api_key</code> header. Press <b>Authorize</b> and enter <code>demo-api-key</code>. Without it they return 401.</li>
 <li>Seed data: pets 1 to 6, orders 1 and 2, user <code>demo_shopper</code> / <code>Demo-Only-2026</code>.</li>
 <li>Negative cases: unknown id (404), non-numeric id (400), missing required field (422), duplicate id or username (409), malformed JSON (400).</li>
 <li>Selectors: <code>[data-testid="api-status"]</code>, <code>[data-testid="api-reset"]</code>, <code>#operations-pet-getPetById</code> (pattern <code>#operations-{tag}-{operationId}</code>).</li></ul></details></section>
 <section class="demo"><div id="api-status" class="banner info" role="status" data-testid="api-status">Starting the mock API...</div>
-<div class="row"><span>Base URL: <code id="api-base" data-testid="api-base"></code></span><button class="btn sec" id="api-reset" data-testid="api-reset" disabled>Reset data</button><a class="btn sec" href="openapi.json" target="_blank" rel="noopener" data-testid="api-spec">openapi.json</a></div></section>
+<div class="row"><span>Browser mock URL: <code id="api-base" data-testid="api-base"></code></span><button class="btn sec" id="api-reset" data-testid="api-reset" disabled>Reset data</button><a class="btn sec" href="openapi.json" target="_blank" rel="noopener" data-testid="api-spec">openapi.json</a></div></section>
 <div id="swagger-ui" data-testid="swagger-ui"></div>
 </main>
 <div id="site-footer"></div>

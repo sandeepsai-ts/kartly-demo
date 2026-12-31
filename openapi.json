@@ -3,11 +3,16 @@
   "info": {
     "title": "Kartly Petstore",
     "version": "1.0.0",
-    "description": "A mock of the Swagger Petstore API for practising API testing. Requests are answered inside your browser. Test data only."
+    "description": "A mock of the Swagger Petstore API for practising API testing. Choose a server: the mock inside your browser, or the hosted backend that Postman and curl can also call. Test data only."
   },
   "servers": [
     {
-      "url": "api/v3"
+      "url": "api/v3",
+      "description": "Mock in this browser"
+    },
+    {
+      "url": "https://kartly-petstore.kankanala-sandeepsai.workers.dev/api/v3",
+      "description": "Hosted backend (shared data)"
     }
   ],
   "tags": [

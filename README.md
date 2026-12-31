@@ -37,4 +37,5 @@ Elements carry stable ids and `data-testid` attributes; each page lists its edge
 `server/` runs the same API logic (`api-core.js`) as a real HTTP service. Data is shared by everyone who calls it; `POST /api/v3/_reset` restores the seed data.
 
 - Run on your computer: `node server/local.mjs`, then call `http://localhost:8787/api/v3/pet/1`.
-- Deploy to Cloudflare Workers (needs your own account): `cd server && npx wrangler login && npx wrangler deploy`.
+- Deployed at `https://kartly-petstore.kankanala-sandeepsai.workers.dev/api/v3`.
+- Redeploy to Cloudflare Workers (needs your own account): `cd server && npx wrangler login && npx wrangler deploy`.
