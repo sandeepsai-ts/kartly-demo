@@ -1,0 +1,11 @@
+name = "kartly-petstore"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[[durable_objects.bindings]]
+name = "PETSTORE"
+class_name = "Petstore"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Petstore"]

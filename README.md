@@ -26,9 +26,15 @@ Search, category chips, sort, price and stock filters, product page (tabs, quant
 | lab-files | file inputs, drag-drop zone, image preview, generated downloads |
 | lab-storage | cookies with expiry, local/session storage, IndexedDB, session expiry timer |
 | lab-network | 200/404, timeout, retry, offline simulation, console errors, uncaught exceptions |
-| lab-api | Swagger UI over a Petstore-style mock REST API (`openapi.json`): pets, orders, users, `api_key: demo-api-key`, 400/401/404/409/422. The mock is a service worker (`api-sw.js`), so it answers browser requests from this site only |
+| lab-api | Swagger UI over a Petstore-style mock REST API (`openapi.json`): pets, orders, users, `api_key: demo-api-key`, 400/401/404/409/422. The mock is a service worker (`api-sw.js`), so it answers browser requests from this site only. For Postman or curl, deploy the hosted backend below |
 | lab-visual | broken and lazy images, canvas, SVG, animations, carousel, overlapping elements, text edge cases |
 | lab-a11y | landmarks, ARIA live, accordion, focus trap, dark mode, high contrast, large text, reduced motion, RTL |
 | lab-auth | multiple user types, MFA code (`123456`), session timeout, captcha-style challenge, password reset |
 
 Elements carry stable ids and `data-testid` attributes; each page lists its edge cases under "Test ideas and selectors".
+
+## Hosted API backend (for Postman, curl and API test steps)
+`server/` runs the same API logic (`api-core.js`) as a real HTTP service. Data is shared by everyone who calls it; `POST /api/v3/_reset` restores the seed data.
+
+- Run on your computer: `node server/local.mjs`, then call `http://localhost:8787/api/v3/pet/1`.
+- Deploy to Cloudflare Workers (needs your own account): `cd server && npx wrangler login && npx wrangler deploy`.
