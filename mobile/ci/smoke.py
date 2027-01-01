@@ -43,21 +43,6 @@ def back():
     adb("shell", "input", "keyevent", "4")
     time.sleep(1.5)
 
-def pixels():
-    raw = adb("exec-out", "screencap")
-    return raw[16:]  # skip the width/height header
-
-def changed(before, after):
-    """Percentage of screen rows that differ, ignoring the status bar."""
-    row = 1080 * 4
-    rows = range(150, min(len(before), len(after)) // row)
-    return 100 * sum(before[i * row:(i + 1) * row] != after[i * row:(i + 1) * row] for i in rows) // max(1, len(rows))
-
-def diagnose(step, action):
-    before = pixels(); action(); time.sleep(2)
-    focus = re.findall(rb"mCurrentFocus=.*", adb("shell", "dumpsys", "window"))
-    print(f"::notice title=Diagnose {step}::{changed(before, pixels())}% of rows changed; {focus[-1].decode() if focus else 'no focus'}")
-
 def visible(what):
     return any(what in label(n) for n in nodes())
 
@@ -70,10 +55,7 @@ def lab(name):
     tap(name)
 
 def leave():
-    diagnose("back", back)
-    if visible("Mobile Lab"):
-        return
-    for _ in range(2):  # the emulator sometimes drops a key press
+    for _ in range(3):  # the emulator sometimes drops a key press
         back()
         if visible("Mobile Lab"):
             return
@@ -85,7 +67,6 @@ def swipe_up():
     time.sleep(1.5)
 
 def scroll_to(what, swipes=15):
-    diagnose("swipe", swipe_up)
     for _ in range(swipes):
         if visible(what):
             return
@@ -93,6 +74,12 @@ def scroll_to(what, swipes=15):
     size = adb("shell", "wm", "size").decode().strip().replace("\n", "; ")
     print(f"::warning title=Scroll::{what} not reached. {size}")
     find(what, 5)
+
+def app_log():
+    """Why the app stopped, if it did."""
+    lines = adb("logcat", "-d", "-v", "brief").decode(errors="replace").splitlines()
+    want = r"FATAL|AndroidRuntime|ANR in|lowmemorykiller|lmkd.*[Kk]ill|(Process|Force).*kartly|kartly.*(died|crash)|Fatal signal|E/flutter"
+    return " | ".join(l for l in lines if re.search(want, l))[-1500:] or "nothing about the app stopping"
 
 def shot(name):
     with open(f"shots/{name}.png", "wb") as f:
@@ -129,10 +116,8 @@ for check in (store, scrolling, gestures, mapview, widgets, native, webview):
     except Exception as e:
         failed += 1
         shot(check.__name__ + "-failed")
+        print(f"::error title=Log at {check.__name__}::{app_log()}")
         print(f"::error title=Failed {check.__name__}::{str(e)[:900]}".replace("\n", " "))
         adb("shell", "am", "start", "-S", "-n", "com.kartly.kartly_mobile/.MainActivity")
         time.sleep(8)
-log = adb("logcat", "-d", "-s", "flutter:*", "AndroidRuntime:E").decode(errors="replace").splitlines()
-bad = [l.split(": ", 1)[-1] for l in log if re.search("Exception|Error|FATAL|overflow", l)]
-print(f"::notice title=App log::{len(bad)} problem lines. " + " | ".join(bad[:12])[:1500])
 sys.exit(1 if failed else 0)
