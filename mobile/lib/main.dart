@@ -10,7 +10,7 @@ import 'labs.dart';
 
 const site = 'https://sandeepsai-ts.github.io/kartly-demo/';
 const releases = 'https://github.com/sandeepsai-ts/kartly-demo/releases/download/mobile-latest/';
-const build = int.fromEnvironment('BUILD'); // set by the GitHub workflow
+const buildNumber = int.fromEnvironment('BUILD'); // set by the GitHub workflow
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -51,12 +51,12 @@ class _HomeState extends State<Home> {
       final response = await (await client.getUrl(Uri.parse('${releases}version.json'))).close();
       if (response.statusCode != 200) return;
       final latest = jsonDecode(await response.transform(utf8.decoder).join())['build'];
-      if (latest is! int || latest <= build || !mounted) return;
+      if (latest is! int || latest <= buildNumber || !mounted) return;
       final update = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('Update available'),
-          content: Text('Build $latest is ready. You have build $build. Download it, then open the file to install.'),
+          content: Text('Build $latest is ready. You have build $buildNumber. Download it, then open the file to install.'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Later')),
             TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Update')),
