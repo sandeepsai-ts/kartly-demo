@@ -36,10 +36,21 @@ jobs:
         with:
           channel: stable
           cache: true
+      # The same key on every build, so a new APK installs over the old one.
+      - name: Use the permanent signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then
+            echo "::warning title=No signing key::Add the ANDROID_KEYSTORE_B64 secret. Nothing is released without it."
+          else
+            mkdir -p ~/.android
+            echo "$KEYSTORE" | base64 -d > ~/.android/debug.keystore
+          fi
       - name: Build APK
         run: |
           bash mobile/ci/prepare.sh 2>&1 | tee build.log
-          (cd build_app && flutter build apk --debug) 2>&1 | tee -a build.log
+          (cd build_app && flutter build apk --debug --build-number=${{ github.run_number }} --dart-define=BUILD=${{ github.run_number }}) 2>&1 | tee -a build.log
           cp build_app/build/app/outputs/flutter-apk/app-debug.apk kartly.apk
       - name: Report build error
         if: failure()
@@ -78,6 +89,7 @@ jobs:
 
   release:
     needs: [web-sync, apk, emulator]
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -92,6 +104,10 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          SIGNED: ${{ secrets.ANDROID_KEYSTORE_B64 != '' }}
         run: |
+          [ "$SIGNED" = true ] || { echo "::error::Not released: the ANDROID_KEYSTORE_B64 secret is missing."; exit 1; }
+          echo '{"build": ${{ github.run_number }}}' > version.json
           gh release view mobile-latest >/dev/null 2>&1 || gh release create mobile-latest --target "$GITHUB_SHA" --title "Kartly mobile (latest test build)" --notes "Debug APK for testing only."
           gh release upload mobile-latest kartly.apk shots/*.png --clobber
+          gh release upload mobile-latest version.json --clobber
