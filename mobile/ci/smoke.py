@@ -43,21 +43,36 @@ def back():
     adb("shell", "input", "keyevent", "4")
     time.sleep(1.5)
 
+def visible(what):
+    return any(what in label(n) for n in nodes())
+
 def lab(name):
     """Opens one lab from any top-level screen."""
-    tap("Lab\n")  # the bottom tab; "Lab" alone also matches the website's "Test Lab" link
+    for _ in range(4):  # a tap can be lost while the app is still starting
+        tap("Lab\n")  # the bottom tab; "Lab" alone also matches the website's "Test Lab" link
+        if visible("Mobile Lab"):
+            break
     tap(name)
 
 def leave():
-    back()
-    find("Mobile Lab", 15)
+    for _ in range(3):  # the emulator sometimes drops a key press
+        back()
+        if visible("Mobile Lab"):
+            return
+    find("Mobile Lab", 5)
+
+def swipe_up():
+    w, h = map(int, re.findall(rb"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1])
+    adb("shell", "input", "swipe", str(w // 2), str(h * 7 // 10), str(w // 2), str(h * 3 // 10), "500")
+    time.sleep(1.5)
 
 def scroll_to(what, swipes=15):
     for _ in range(swipes):
-        if any(what in label(n) for n in nodes()):
+        if visible(what):
             return
-        adb("shell", "input", "swipe", "500", "1700", "500", "700", "400")
-        time.sleep(1)
+        swipe_up()
+    size = adb("shell", "wm", "size").decode().strip().replace("\n", "; ")
+    print(f"::warning title=Scroll::{what} not reached. {size}")
     find(what, 5)
 
 def shot(name):
