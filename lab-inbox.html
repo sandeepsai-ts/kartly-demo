@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<title>Disposable inbox - Kartly Test Lab</title>
+<link rel="stylesheet" href="style.css">
+<style>#list button{display:block;width:100%;text-align:left;margin:6px 0}#links li{margin:8px 0;word-break:break-all}#body{white-space:pre-wrap;word-break:break-word;max-height:320px;overflow:auto}.row input,.row select{width:auto;min-width:220px}</style></head><body>
+<a class="skip" href="#main">Skip to content</a><div id="site-header"></div>
+<main class="wrap" id="main"><nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Store</a> / <a href="lab.html">Test Lab</a> / Disposable inbox</nav>
+<section class="demo"><h1>Disposable inbox</h1>
+<p class="sub">A throwaway email address for sign-up, activation and password reset tests.</p>
+<div class="banner warn" data-testid="inbox-warning">These inboxes are <b>public</b>: anyone who knows the name can read the mail and use its links. Use test accounts only. Mail is kept for about one hour.</div>
+<form class="row" id="open"><label for="name">Inbox name</label><input type="text" id="name" data-testid="inbox-name" autocomplete="off" spellcheck="false" maxlength="40">
+<label for="domain">Domain</label><select id="domain" data-testid="inbox-domain"><option>sharklasers.com</option><option>guerrillamail.com</option><option>grr.la</option><option>guerrillamailblock.com</option><option>guerrillamail.net</option><option>guerrillamail.org</option><option>spam4.me</option></select>
+<button class="btn primary" data-testid="inbox-open">Open inbox</button><button type="button" class="btn sec" id="random" data-testid="inbox-random">New random address</button></form>
+<p>Address: <code id="address" data-testid="inbox-address">none yet</code> <button type="button" class="btn sec" id="copy" data-testid="inbox-copy" disabled>Copy</button></p>
+<div id="status" class="banner info" role="status" data-testid="inbox-status">Create or open an inbox to start.</div></section>
+<section class="demo"><div class="row"><h2>Messages</h2><button type="button" class="btn sec" id="refresh" data-testid="inbox-refresh" disabled>Check now</button></div>
+<div id="list" data-testid="inbox-list"></div></section>
+<section class="demo" id="message" data-testid="inbox-message" hidden><h2 id="subject" data-testid="message-subject"></h2><p class="sub" id="from" data-testid="message-from"></p>
+<h2>Links in this email</h2><ul id="links" data-testid="message-links"></ul>
+<h2>Text</h2><div id="body" data-testid="message-body"></div></section>
+<p class="sub">Email service by <a href="https://www.guerrillamail.com/" target="_blank" rel="noopener noreferrer">Guerrilla Mail</a>.</p>
+</main>
+<div id="site-footer"></div>
+<script src="app.js"></script><script src="lab.js"></script><script src="lab-inbox.js"></script>
+</body></html>

@@ -27,6 +27,7 @@ Search, category chips, sort, price and stock filters, product page (tabs, quant
 | lab-storage | cookies with expiry, local/session storage, IndexedDB, session expiry timer |
 | lab-network | 200/404, timeout, retry, offline simulation, console errors, uncaught exceptions |
 | lab-api | Swagger UI over a Petstore-style mock REST API (`openapi.json`): pets, orders, users, `api_key: demo-api-key`, 400/401/404/409/422. The mock is a service worker (`api-sw.js`), so it answers browser requests from this site only. For Postman or curl, deploy the hosted backend below |
+| lab-inbox | Disposable email inbox on the public Guerrilla Mail API: copy an address, wait for the mail, take the activation or reset link. Open a named inbox with `lab-inbox.html#u=<name>`. Inboxes are public and mail lasts about an hour, so use test accounts only |
 | lab-visual | broken and lazy images, canvas, SVG, animations, carousel, overlapping elements, text edge cases |
 | lab-a11y | landmarks, ARIA live, accordion, focus trap, dark mode, high contrast, large text, reduced motion, RTL |
 | lab-auth | multiple user types, MFA code (`123456`), session timeout, captcha-style challenge, password reset |
