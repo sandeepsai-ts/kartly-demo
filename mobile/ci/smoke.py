@@ -43,6 +43,23 @@ def back():
     adb("shell", "input", "keyevent", "4")
     time.sleep(1.5)
 
+def lab(name):
+    """Opens one lab from any top-level screen."""
+    tap("Lab\n")  # the bottom tab; "Lab" alone also matches the website's "Test Lab" link
+    tap(name)
+
+def leave():
+    back()
+    find("Mobile Lab", 15)
+
+def scroll_to(what, swipes=15):
+    for _ in range(swipes):
+        if any(what in label(n) for n in nodes()):
+            return
+        adb("shell", "input", "swipe", "500", "1700", "500", "700", "400")
+        time.sleep(1)
+    find(what, 5)
+
 def shot(name):
     with open(f"shots/{name}.png", "wb") as f:
         f.write(adb("exec-out", "screencap", "-p"))
@@ -51,25 +68,23 @@ def store():
     find("Kartly Store"); find("Headphones", 90)
 
 def scrolling():
-    tap("Lab"); tap("Scrolling"); find("Item 1")
-    for _ in range(3):
-        adb("shell", "input", "swipe", "500", "1600", "500", "500", "300")
-    find("Item 15", 15); back()
+    lab("Scrolling"); find("Item 1"); scroll_to("Load more"); tap("Load more"); scroll_to("Item 40"); leave()
 
 def gestures():
-    tap("Gestures"); tap("Touch target"); find("Last gesture: tap"); back()
+    lab("Gestures"); tap("Touch target"); find("Last gesture: tap"); leave()
 
 def mapview():
-    tap("Map\n"); find("Tap the map or a marker"); tap("Chennai store"); find("Showing Chennai store"); time.sleep(5); shot("map"); back()
+    lab("Map\n"); find("Tap the map or a marker"); tap("Chennai store"); find("Showing Chennai store"); time.sleep(5); shot("map"); leave()
 
 def widgets():
-    tap("Flutter widgets"); tap("I agree"); tap("flutter_submit"); find("Saved"); back()
+    lab("Flutter widgets"); tap("I agree"); tap("flutter_submit"); find("Saved"); leave()
 
 def native():
-    tap("Native Android"); tap("native_terms"); tap("native_submit"); find("Saved"); tap("native_dialog"); tap("Cancel"); find("Cancelled"); back()
+    lab("Native Android"); tap("native_terms"); tap("native_submit"); find("Saved")
+    tap("native_dialog"); tap("android:id/button2"); find("Cancelled"); leave()
 
 def webview():
-    tap("WebView\n"); find("Test Lab", 90); back()
+    lab("WebView\n"); find("Test Lab", 90); leave()
 
 failed = 0
 for check in (store, scrolling, gestures, mapview, widgets, native, webview):
@@ -83,7 +98,4 @@ for check in (store, scrolling, gestures, mapview, widgets, native, webview):
         print(f"::error title=Failed {check.__name__}::{str(e)[:900]}".replace("\n", " "))
         adb("shell", "am", "start", "-S", "-n", "com.kartly.kartly_mobile/.MainActivity")
         time.sleep(8)
-        if check is not store and check is not scrolling:
-            try: tap("Lab")
-            except Exception: pass
 sys.exit(1 if failed else 0)
