@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:fitsSystemWindows="true">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+<TextView android:id="@+id/native_result" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Nothing submitted" android:textSize="18sp"/>
+<EditText android:id="@+id/native_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="Full name" android:inputType="textPersonName"/>
+<CheckBox android:id="@+id/native_terms" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="I agree"/>
+<Switch android:id="@+id/native_alerts" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Order alerts"/>
+<Spinner android:id="@+id/native_city" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" />
+<SeekBar android:id="@+id/native_seek" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:max="100" android:contentDescription="Volume"/>
+<Button android:id="@+id/native_submit" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Submit"/>
+<Button android:id="@+id/native_dialog" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Show dialog"/>
+<Button android:id="@+id/native_date" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Pick date"/>
+<Button android:id="@+id/native_toast" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Show toast"/>
+</LinearLayout>
+</ScrollView>

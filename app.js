@@ -1,4 +1,4 @@
-// Kartly demo store - client-side only (static hosting). Test data, not real security.
+// Kartly demo store - static hosting, with optional cart and order sync. Test data, not real security.
 (function () {
   var USER = "demo_shopper";
   var PASS = "Demo-Only-2026";
@@ -36,6 +36,87 @@
   function money(n) { return "$" + (Math.round(n * 100) / 100).toFixed(2).replace(/\.00$/, ""); }
   function byId(id) { for (var i = 0; i < PRODUCTS.length; i++) if (PRODUCTS[i].id === +id) return PRODUCTS[i]; return null; }
 
+  // Optional sync with the mobile app. Without a sync code nothing leaves this browser.
+  var SYNC_HOST = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? "http://localhost:8787" : "https://kartly-petstore.kankanala-sandeepsai.workers.dev";
+  var CODE_RE = /^[a-z0-9-]{6,32}$/, pushing = null;
+  function syncCode() { var c = ls("kartly_sync", ""); return CODE_RE.test(c) ? c : ""; }
+  function syncCall(method, body) {
+    return fetch(SYNC_HOST + "/api/sync/" + syncCode(), { method: method, cache: "no-store", keepalive: method === "PUT", headers: body ? { "Content-Type": "application/json" } : {}, body: body })
+      .then(function (r) { if (!r.ok) throw new Error("sync server returned " + r.status); return r.json(); });
+  }
+  function syncStatus(msg) { var el = document.getElementById("sync-status"); if (el) el.textContent = msg; }
+  // Anyone with the code can write to it, so keep only well-formed records.
+  function cleanCart(c) {
+    return (Array.isArray(c) ? c : []).filter(function (l) { return l && byId(l.id) && l.qty >= 1; }).map(function (l) { return { id: +l.id, qty: Math.min(99, Math.floor(l.qty)) }; });
+  }
+  function cleanOrders(o) {
+    return (Array.isArray(o) ? o : []).filter(function (x) { return x && /^KT-\d+$/.test(x.no) && /^\d{4}-\d{2}-\d{2}$/.test(x.date) && /^[A-Za-z ]+$/.test(x.status) && isFinite(x.total); })
+      .map(function (x) { return { no: x.no, date: x.date, items: String(x.items), total: +x.total, status: x.status }; });
+  }
+  function apply(state) {
+    var cart = JSON.stringify(cleanCart(state.cart)), orders = JSON.stringify(cleanOrders(state.orders));
+    var changed = cart !== JSON.stringify(ls("kartly_cart2", [])) || orders !== JSON.stringify(ls("kartly_orders", []));
+    if (!changed) return;
+    lsSet("kartly_cart2", JSON.parse(cart)); lsSet("kartly_orders", JSON.parse(orders));
+    K.renderBadge();
+    if (/\/(cart|orders)\.html$/.test(location.pathname)) location.reload();
+  }
+  // Local changes are marked until the server has them, so leaving the page mid-save loses nothing.
+  function push() {
+    if (pushing) return pushing;
+    var dirty = ls("kartly_dirty", null);
+    if (!dirty || !syncCode()) return Promise.resolve();
+    var body = {};
+    if (dirty.cart) body.cart = ls("kartly_cart2", []);
+    if (dirty.orders) body.orders = ls("kartly_orders", []).slice(0, 20);
+    var sent = JSON.stringify(body);
+    pushing = syncCall("PUT", sent).then(function () {
+      pushing = null;
+      var now = {};
+      if (dirty.cart) now.cart = ls("kartly_cart2", []);
+      if (dirty.orders) now.orders = ls("kartly_orders", []).slice(0, 20);
+      if (JSON.stringify(now) !== sent) return push();
+      lsSet("kartly_dirty", null); syncStatus("Synced");
+    }, function (e) { pushing = null; syncStatus("Not synced: " + e.message); });
+    return pushing;
+  }
+  function changed(field) {
+    if (!syncCode()) return;
+    var d = ls("kartly_dirty", null) || {}; d[field] = true; lsSet("kartly_dirty", d); push();
+  }
+  function pull() {
+    var code = syncCode();
+    if (!code) return Promise.resolve();
+    if (ls("kartly_dirty", null)) return push();
+    return syncCall("GET").then(function (state) {
+      if (code !== syncCode() || ls("kartly_dirty", null)) return;
+      if (state.version === 0) { lsSet("kartly_dirty", { cart: true, orders: true }); return push(); }
+      apply(state); syncStatus("Synced");
+    }).catch(function (e) { syncStatus("Not synced: " + e.message); });
+  }
+  function connect(code) {
+    code = String(code).trim().toLowerCase();
+    if (code && !CODE_RE.test(code)) { syncStatus("Use 6 to 32 letters, digits or hyphens."); return; }
+    lsSet("kartly_sync", code); lsSet("kartly_dirty", null);
+    var i = document.getElementById("sync-code"); if (i) i.value = code;
+    syncStatus(code ? "Connecting..." : "Off: data stays in this browser");
+    pull();
+  }
+  function syncBar() {
+    var f = document.getElementById("site-footer"); if (!f) return;
+    var d = document.createElement("form");
+    d.className = "wrap"; d.id = "sync-form"; d.setAttribute("data-testid", "sync-form"); d.style.cssText = "padding:12px 16px;font-size:13px;display:flex;gap:8px;flex-wrap:wrap;align-items:center";
+    d.innerHTML = '<label for="sync-code">Sync code (web and mobile app)</label><input type="text" id="sync-code" data-testid="sync-code" maxlength="32" autocomplete="off" style="width:220px">' +
+      '<button type="submit" class="btn sec" data-testid="sync-connect">Connect</button><span id="sync-status" data-testid="sync-status" role="status"></span>';
+    f.appendChild(d);
+    d.addEventListener("submit", function (e) { e.preventDefault(); connect(document.getElementById("sync-code").value); });
+    document.getElementById("sync-code").value = syncCode();
+    syncStatus(syncCode() ? "Connecting..." : "Off: data stays in this browser");
+    var m = /^#sync=([a-z0-9-]{6,32})$/i.exec(location.hash);
+    if (m && m[1].toLowerCase() !== syncCode()) connect(m[1]); else pull();
+    setInterval(function () { if (!document.hidden) pull(); }, 5000);
+  }
+
   var K = window.Kartly = {
     products: PRODUCTS, coupons: COUPONS, esc: esc, money: money, byId: byId, base: BASE,
     isLoggedIn: function () { return getCookie(COOKIE) === USER; },
@@ -52,7 +133,7 @@
     logout: function () { delCookie(COOKIE); location.href = BASE + "index.html"; },
     loginCount: function () { return ls("kartly_logins", 0); },
     cart: function () { return ls("kartly_cart2", []); },
-    saveCart: function (c) { lsSet("kartly_cart2", c); K.renderBadge(); },
+    saveCart: function (c) { lsSet("kartly_cart2", c); K.renderBadge(); changed("cart"); },
     cartCount: function () { return K.cart().reduce(function (a, l) { return a + l.qty; }, 0); },
     addToCart: function (id, qty) {
       var p = byId(id); if (!p || p.stock < 1) return false;
@@ -77,7 +158,7 @@
       return { sub: sub, discount: discount, ship: ship, tax: tax, total: Math.max(0, sub - discount) + ship + tax, msg: msg, ok: ok };
     },
     orders: function () { return ls("kartly_orders", []); },
-    saveOrder: function (o) { var l = K.orders(); l.unshift(o); lsSet("kartly_orders", l); },
+    saveOrder: function (o) { var l = K.orders(); l.unshift(o); lsSet("kartly_orders", l); changed("orders"); },
     renderBadge: function () { var b = document.getElementById("cart-count"); if (b) b.textContent = K.cartCount(); },
     stars: function (r) { var f = Math.round(r); return "★★★★★".slice(0, f) + "☆☆☆☆☆".slice(0, 5 - f); },
     card: function (p) {
@@ -103,6 +184,7 @@
       if (sf) sf.addEventListener("submit", function (e) { e.preventDefault(); location.href = BASE + "index.html?q=" + encodeURIComponent(document.getElementById("search").value); });
       var q = new URLSearchParams(location.search).get("q"); var si = document.getElementById("search"); if (si && q) si.value = q;
       K.renderBadge();
+      syncBar();
       document.addEventListener("click", function (e) {
         var t = e.target; var id = t && t.getAttribute && t.getAttribute("data-add");
         if (id && K.addToCart(+id, 1)) { var o = t.textContent; t.textContent = "Added"; setTimeout(function () { t.textContent = o; }, 900); }
