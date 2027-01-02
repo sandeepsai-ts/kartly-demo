@@ -19,4 +19,4 @@ jobs:
         run: |
           echo "::error::Add the CLOUDFLARE_API_TOKEN repository secret, then run this workflow again."
           exit 1
-      - run: cd server && npx --yes wrangler@4 deploy
+      - run: cd server && npm ci && npx --yes wrangler@4 deploy

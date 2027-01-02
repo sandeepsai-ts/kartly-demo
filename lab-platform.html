@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Platform and API checks - Kartly Test Lab</title><link rel="stylesheet" href="style.css">
+<style>.facts{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px}.facts dt{opacity:.7}.facts dd{margin:0}pre.result{white-space:pre-wrap;word-break:break-all}</style></head><body>
+<a class="skip" href="#main">Skip to content</a><div id="site-header"></div>
+<main class="wrap" id="main"><nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Store</a> / <a href="lab.html">Test Lab</a> / Platform and API checks</nav>
+<section class="demo"><h1 id="page-title">Platform and API checks</h1><p class="sub">Shows what a run is really using, and lets a test pass values from the screen to an API step and back.</p><details class="ideas"><summary>Test ideas and selectors</summary><ul>
+<li>Run configuration: check <code>[data-testid="platform-os"]</code>, <code>platform-browser</code>, <code>platform-viewport</code> and <code>platform-headless</code> against what the run asked for.</li>
+<li>Only on a platform: <code>[data-testid="only-android"]</code>, <code>only-ios</code>, <code>only-desktop</code>, <code>only-windows</code>, <code>only-mac</code>, <code>only-linux</code> show only there.</li>
+<li>Reset session: <code>session-visits</code> stays 1 when the browser is cleared between runs. <code>?session=name</code> keeps separate counts.</li>
+<li>For each over elements: <code>?rows=5</code>, <code>?rows=0</code> for an empty list. Rows are <code>.loop-row</code>.</li>
+<li>UI and API: <code>?hook=your-code-here</code> (6 to 32 of a-z, 0-9, -). An API step posts to the receiver address; the page shows what arrived, and the other way round.</li></ul></details></section>
+
+<section class="demo"><h2>Where this is running</h2><dl class="facts">
+<dt>Operating system</dt><dd data-testid="platform-os"></dd><dt>Browser</dt><dd data-testid="platform-browser"></dd><dt>Browser version</dt><dd data-testid="platform-version"></dd>
+<dt>Window size</dt><dd data-testid="platform-viewport"></dd><dt>Screen size</dt><dd data-testid="platform-screen"></dd><dt>Pixel ratio</dt><dd data-testid="platform-ratio"></dd>
+<dt>Touch</dt><dd data-testid="platform-touch"></dd><dt>Headless</dt><dd data-testid="platform-headless"></dd><dt>Language</dt><dd data-testid="platform-language"></dd><dt>Time zone</dt><dd data-testid="platform-timezone"></dd></dl>
+<div id="only" style="margin-top:12px"></div></section>
+
+<section class="demo"><h2>Session</h2><p>Visits in this browser session: <b data-testid="session-visits"></b></p><button class="btn sec" id="session-clear" data-testid="session-clear">Clear</button></section>
+
+<section class="demo"><h2>List to loop over</h2><p>Marked: <b data-testid="loop-marked">0</b> of <b data-testid="loop-total"></b></p><div id="loop-list" data-testid="loop-list"></div><p data-testid="loop-empty" id="loop-empty" hidden>No rows</p></section>
+
+<section class="demo"><h2>Screen to API and back</h2>
+<p>Receiver address for the API step: <code data-testid="hook-url"></code></p>
+<p>Value on this page: <code data-testid="page-code"></code></p>
+<div class="row"><button class="btn" id="hook-show" data-testid="hook-show">Show what arrived</button><button class="btn sec" id="hook-clear" data-testid="hook-clear">Clear receiver</button></div>
+<pre class="result" data-testid="hook-result" id="hook-result">Nothing shown yet</pre>
+<div class="row"><input id="hook-input" data-testid="hook-input" aria-label="Value to send" placeholder="Value to send to the receiver" style="max-width:380px"><button class="btn" id="hook-send" data-testid="hook-send">Send</button></div>
+<p data-testid="hook-status" id="hook-status" role="status"></p></section>
+</main>
+<div id="site-footer"></div>
+<script src="app.js"></script><script src="lab.js"></script>
+<script>
+Kartly.header();
+var $ = Lab.$, q = new URLSearchParams(location.search), ua = navigator.userAgent;
+function show(id, value) { $('[data-testid="' + id + '"]').textContent = value; }
+
+var os = /Android/.test(ua) ? "Android" : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "iOS" : /Windows/.test(ua) ? "Windows" : /Mac OS X/.test(ua) ? "macOS" : /Linux/.test(ua) ? "Linux" : "Unknown";
+var found = [["Edge", /Edg(?:e|A|iOS)?\/([\d.]+)/], ["Firefox", /(?:Firefox|FxiOS)\/([\d.]+)/], ["Chrome", /(?:HeadlessChrome|Chrome|CriOS)\/([\d.]+)/], ["Safari", /Version\/([\d.]+).*Safari/]].filter(function (b) { return b[1].test(ua); })[0];
+var mobile = os === "Android" || os === "iOS";
+show("platform-os", os); show("platform-browser", found ? found[0] : "Unknown"); show("platform-version", found ? ua.match(found[1])[1] : "Unknown");
+function size() { show("platform-viewport", innerWidth + " x " + innerHeight); }
+size(); addEventListener("resize", size);
+show("platform-screen", screen.width + " x " + screen.height); show("platform-ratio", devicePixelRatio); show("platform-touch", navigator.maxTouchPoints > 0 ? "yes" : "no");
+show("platform-headless", /Headless/.test(ua) ? "yes" : "not detected"); show("platform-language", navigator.language); show("platform-timezone", Intl.DateTimeFormat().resolvedOptions().timeZone);
+[["only-android", os === "Android", "Shown only on Android"], ["only-ios", os === "iOS", "Shown only on iOS"], ["only-desktop", !mobile, "Shown only on desktop"], ["only-windows", os === "Windows", "Shown only on Windows"], ["only-mac", os === "macOS", "Shown only on macOS"], ["only-linux", os === "Linux", "Shown only on Linux"]].forEach(function (o) {
+  if (!o[1]) return;
+  var p = document.createElement("p"); p.setAttribute("data-testid", o[0]); p.textContent = o[2]; $("#only").appendChild(p);
+});
+
+var key = "kartly_visits_" + (q.get("session") || "default").slice(0, 40), visits = 1;
+try { visits = (Number(localStorage.getItem(key)) || 0) + 1; localStorage.setItem(key, visits); } catch (e) {}
+show("session-visits", visits);
+$("#session-clear").addEventListener("click", function () { try { localStorage.removeItem(key); } catch (e) {} show("session-visits", 0); });
+
+var rows = q.has("rows") ? Math.min(Math.max(parseInt(q.get("rows"), 10) || 0, 0), 50) : 3;
+show("loop-total", rows); $("#loop-empty").hidden = rows > 0;
+for (var i = 1; i <= rows; i++) {
+  var row = document.createElement("div"); row.className = "row loop-row";
+  row.innerHTML = '<span>Row ' + i + '</span><button class="btn sec" type="button">Mark</button>';
+  $("#loop-list").appendChild(row);
+}
+$("#loop-list").addEventListener("click", function (e) {
+  if (e.target.tagName !== "BUTTON") return;
+  e.target.textContent = "Marked"; e.target.disabled = true;
+  show("loop-marked", Lab.$$(".loop-row button:disabled").length);
+});
+
+var random = function () { return Math.random().toString(36).slice(2, 8); };
+var hook = /^[a-z0-9-]{6,32}$/.test(q.get("hook") || "") ? q.get("hook") : "page-" + random();
+var api = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? "http://localhost:8787/api/qa" : "https://kartly-petstore.kankanala-sandeepsai.workers.dev/api/qa";
+var address = api + "/hooks/" + hook;
+show("hook-url", address); show("page-code", "QA-MARK-" + random());
+function call(url, options, done) {
+  $("#hook-status").textContent = "Working...";
+  fetch(url, options).then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.message || "HTTP " + r.status); return d; }); })
+    .then(function (d) { $("#hook-status").textContent = done(d); })
+    .catch(function (e) { $("#hook-status").textContent = "Receiver not reachable: " + e.message; });
+}
+$("#hook-show").addEventListener("click", function () {
+  call(address + "/log", {}, function (d) {
+    $("#hook-result").textContent = d.last ? d.last.method + " " + (d.last.body || JSON.stringify(d.last.query)) : "Nothing has arrived";
+    return "Received: " + d.received;
+  });
+});
+$("#hook-clear").addEventListener("click", function () { call(address + "/log", { method: "DELETE" }, function () { $("#hook-result").textContent = "Nothing shown yet"; return "Cleared"; }); });
+$("#hook-send").addEventListener("click", function () { call(address, { method: "POST", body: $("#hook-input").value.slice(0, 1000) }, function () { return "Sent"; }); });
+</script>
+</body></html>
