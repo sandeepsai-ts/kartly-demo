@@ -3,6 +3,16 @@ Kartly.header();
 (function () {
   var $ = Lab.$, API = "https://api.guerrillamail.com/ajax.php", user = "", turn = 0, timer;
 
+  // Reads like a real person, e.g. priya.walker4821. The number keeps two testers from sharing an inbox.
+  var FIRST = ("aarav aditi alex amelia ananya arjun ava ben carlos chloe daniel david diya elena emily emma ethan grace hannah isha " +
+    "jack james kabir kavya leo liam lucas maria maya meera mia neha nikhil noah olivia priya rahul riya rohan sam sara sofia tara vikram zoe").split(" ");
+  var LAST = ("anderson bennett brooks carter clark cooper das davis evans fernandez foster garcia gupta hayes iyer jones kapoor khan kumar lee " +
+    "lopez martin mehta miller mitchell morgan nair parker patel rao reddy reed rivera shah sharma singh smith taylor thomas turner verma walker ward wilson wright young").split(" ");
+  function randomName() {
+    var n = crypto.getRandomValues(new Uint32Array(3));
+    return FIRST[n[0] % FIRST.length] + "." + LAST[n[1] % LAST.length] + (1000 + n[2] % 9000);
+  }
+
   function call(params) {
     return fetch(API + "?" + new URLSearchParams(params), { referrerPolicy: "no-referrer", cache: "no-store" }).then(function (r) {
       if (!r.ok) throw new Error("mail service returned " + r.status);
@@ -85,10 +95,7 @@ Kartly.header();
   }
 
   $("#open").addEventListener("submit", function (e) { e.preventDefault(); open($("#name").value); });
-  $("#random").addEventListener("click", function () {
-    var b = crypto.getRandomValues(new Uint8Array(8));
-    open("kt" + Array.prototype.map.call(b, function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""));
-  });
+  $("#random").addEventListener("click", function () { open(randomName()); });
   $("#domain").addEventListener("change", function () { $("#address").textContent = address(); });
   $("#refresh").addEventListener("click", refresh);
   $("#copy").addEventListener("click", function () {
